@@ -1,0 +1,34 @@
+name: siaga_sampah_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dev_dependencies:
+  melos: ^8.0.0
+
+workspace:
+  - apps/collector
+  - apps/leader
+  - apps/resident
+  - apps/admin
+  - packages/core
+  - packages/design_system
+  - packages/shared
+  - packages/features/authentication
+  - packages/features/qr_scanner
+  - packages/features/analytics_charts
+
+melos:
+  scripts:
+    analyze:
+      run: melos exec -- flutter analyze
+      description: Run static analysis across all packages and apps.
+
+    test:
+      run: melos exec --dir-exists="test" -- flutter test
+      description: Run unit and widget tests across all packages and apps.
+
+    format:
+      run: melos exec -- dart format .
+      description: Format Dart code across the monorepo.
