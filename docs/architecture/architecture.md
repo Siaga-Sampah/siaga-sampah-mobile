@@ -16,8 +16,7 @@ siaga-sampah-mobile/
 ├── AGENTS.md
 ├── DESIGN.md
 ├── README.md
-├── melos.yaml                    # Monorepo scripts (bootstrap, test, analyze, build)
-├── pubspec.yaml                  # Dart workspace root configuration
+├── pubspec.yaml                  # Dart workspace root + Melos scripts (analyze, test, format)
 │
 ├── apps/
 │   ├── collector/                # Petugas app (APK/IPA)

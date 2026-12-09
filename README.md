@@ -11,11 +11,11 @@ The system consists of **four independent Flutter applications** sharing core ut
 ---
 
 ## Documentation Index
-- [AGENTS.md](file:///Users/rizki/Workspace/Personal/Collage/PROJECT-SIAGA-SAMPAH/documentation/AGENTS.md) — Global AI Agent engineering instructions (and role-specific `apps/*/AGENTS.md`)
-- [DESIGN.md](file:///Users/rizki/Workspace/Personal/Collage/PROJECT-SIAGA-SAMPAH/documentation/DESIGN.md) — Adapted UI/UX design system & Figma-derived theme tokens
-- [Requirements Specification](file:///Users/rizki/Workspace/Personal/Collage/PROJECT-SIAGA-SAMPAH/documentation/docs/requirements/requirements.md) — Functional/non-functional requirements, workflows, and screen inventory
-- [Architecture Specification](file:///Users/rizki/Workspace/Personal/Collage/PROJECT-SIAGA-SAMPAH/documentation/docs/architecture/architecture.md) — Monorepo boundaries, Riverpod, `go_router`, Repository Pattern, and Mock-to-API migration
-- [Open Questions & Conflicts](file:///Users/rizki/Workspace/Personal/Collage/PROJECT-SIAGA-SAMPAH/documentation/docs/open-questions.md) — Unresolved conflicts between `Laporan_Konsep.pdf` and Figma PDFs
+- [AGENTS.md](AGENTS.md) — Global AI Agent engineering instructions (and role-specific `apps/*/AGENTS.md`)
+- [DESIGN.md](DESIGN.md) — Adapted UI/UX design system & Figma-derived theme tokens
+- [Requirements Specification](docs/requirements/requirements.md) — Functional/non-functional requirements, workflows, and screen inventory
+- [Architecture Specification](docs/architecture/architecture.md) — Monorepo boundaries, Riverpod, `go_router`, Repository Pattern, and Mock-to-API migration
+- [Open Questions & Conflicts](docs/open-questions.md) — Unresolved conflicts between `Laporan_Konsep.pdf` and Figma PDFs
 
 ---
 
@@ -31,7 +31,7 @@ The system consists of **four independent Flutter applications** sharing core ut
 
 ## Installation & Melos Bootstrap
 
-> **Note**: The repository is currently in the **approved-pending documentation phase**. Run these commands once the Flutter monorepo packages and `melos.yaml` are initialized in Phase 2.
+> **Note**: The Flutter/Dart workspace packages are already initialized. Melos is configured through the root `pubspec.yaml` (`workspace:` members and `melos:` scripts), so no separate `melos.yaml` is required.
 
 ```bash
 # 1. Activate Melos globally
@@ -105,8 +105,7 @@ siaga-sampah-mobile/
 ├── AGENTS.md
 ├── DESIGN.md
 ├── README.md
-├── melos.yaml                    # Monorepo scripts
-├── pubspec.yaml                  # Workspace configuration
+├── pubspec.yaml                  # Workspace members + Melos scripts
 │
 ├── apps/
 │   ├── collector/
@@ -164,7 +163,8 @@ siaga-sampah-mobile/
 │
 └── docs/
     ├── concept/
-    │   └── Laporan_Konsep.pdf
+    │   ├── Laporan_Konsep.pdf
+    │   └── Role_*.pdf            # Administrator, Ketua-RT, Petugas, Warga
     ├── requirements/
     │   └── requirements.md
     ├── architecture/
