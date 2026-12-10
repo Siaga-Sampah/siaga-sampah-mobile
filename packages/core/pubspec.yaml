@@ -1,5 +1,5 @@
 name: core
-description: A starting point for Dart libraries or applications.
+description: Technical foundations for Siaga Sampah (SMPKL) - formatters, validators, exceptions, QR helpers, and network abstractions.
 version: 1.0.0
 # repository: https://github.com/my_org/my_repo
 

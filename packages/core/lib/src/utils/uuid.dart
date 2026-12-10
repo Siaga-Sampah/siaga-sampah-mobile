@@ -1,0 +1,29 @@
+import 'dart:math';
+
+import '../constants/app_regex.dart';
+
+/// UUID generation and validation helpers.
+abstract final class Uuid {
+  static final Random _random = Random.secure();
+
+  /// Generates a random RFC 4122 version 4 UUID.
+  static String v4() {
+    final bytes = List<int>.generate(16, (_) => _random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
+        '${hex.substring(20)}';
+  }
+
+  /// Whether [value] is a canonical UUID string.
+  static bool isValid(String? value) =>
+      value != null && AppRegex.uuid.hasMatch(value);
+
+  /// Returns a lowercase canonical UUID, or `null` when invalid.
+  static String? normalize(String? value) =>
+      isValid(value) ? value!.toLowerCase() : null;
+}
