@@ -118,19 +118,17 @@ inside `design_system`; `melos run test` for the package passes.
 **Goal**: the whole business model works headlessly and is unit-tested before any app screen.
 
 ### 5.1 Domain models (immutable)
-- [ ] `Area` (`id`, `rtNo`, `rwNo`, `kelurahan`, `kecamatan`, `city`, `areaId`, `collectorIds`).
-- [ ] `UserProfile` (`id`, `role`, `name?`, `areaId`, `blockAddress?`, `familyCount`).
-- [ ] `PickupRequest` (`id`, `areaId`, `residentId`, `residentName`, `address`, `eventType`,
-      `pickupDate`, `pickupTime`, `notes`, `status`).
-- [ ] `CollectionScan` (`id`, `areaId`, `collectorId`, `startedAt`, `arrivalPhotoPath`,
-      `completedAt`, `completionPhotoPath`, `estimatedVolume`, `status`).
-- [ ] `DuesPayment` (`id`, `areaId`, `residentId`, `periodMonth`, `periodYear`, `amount`,
-      `method`, `status`, `paidAt`).
-- [ ] `CashHandover` (`id`, `areaId`, `leaderId`, `collectorId`, `nominal`, `proofPhotoPath`,
-      `status`, `submittedAt`, `confirmedAt`).
-- [ ] Analytics summary models (operational, dues, volume composition).
-- [ ] Enums: `Role`, `PickupStatus`, `PaymentStatus`, `HandoverStatus`, `EstimatedVolume`
-      (`small` = 120 L, `medium` = 320 L, `large` = 450 L, `extraLarge` = 800 L).
+
+> Backend target shapes are in [docs/database/erd.md](database/erd.md); wire contracts in [docs/api/README.md](api/README.md). The MVP Dart models may keep camelCase mock-era fields until the DTO layer is implemented, but the items below must be reconciled before API migration.
+- [ ] `Area` → `id`, `areaQrId`, `rtNo`, `rwNo`, `subDistrict`, `district`, `city`, `active`.
+- [ ] `UserProfile` → `users` + role profile: `id`, `role`, `email?`, `phone?`, `password` (hash), `active`, profile `id`, `userId`, `name?`, `photoKey?`, `areaId?`, `loginQrId?`, `address?`, `familyCount`.
+- [ ] `PickupRequest` → `id`, `areaId`, `userId`, `userName`, `userAddress`, `eventType`, `pickupDate`, `status` (`submitted`/`scheduled`/`completed`/`rejected`), `reviewedBy?`, `reviewedAt?`, `rejectionReason?`, `completedBy?`, `completedAt?`, `notes?`. **Remove `pickupTime` and `reviewed`.**
+- [ ] `CollectionScan` → `id`, `areaId`, `userId`, `startedAt`, `startPhotoKey`, `completedAt?`, `completionPhotoKey?`, `estimatedVolume?`, `volumeLiters?`, `dominantCategory?`, `status` (`in_progress`/`completed`).
+- [ ] `DuesPayment` → `id`, `areaId`, `userId`, `userName`, `userAddress`, `periodMonth`, `periodYear`, `amount`, `method`, `status` (`unpaid`/`pending`/`paid`/`rejected`), `token?`, `paidAt?`, `confirmedBy?`, `confirmedAt?`, `rejectionReason?`.
+- [ ] `CashHandover` → `id`, `areaId`, `giverId`, `recipientId`, `amount`, `proofPhotoKey`, `status` (`waiting_confirmation`/`confirmed`), `submittedAt`, `confirmedAt?`.
+- [ ] Analytics summary models (operational, dues, volume composition) with `*_volume` fields (unit m³).
+- [ ] Enums: `Role`, `PickupStatus` (4 values), `PaymentStatus` (`pending`), `HandoverStatus`, `CollectionStatus`, `WasteCategory`, `EstimatedVolume` (`small` = 120 L, `medium` = 320 L, `large` = 450 L, `extraLarge` = 800 L). Wire values are snake_case.
+- [ ] DTO mappers: snake_case JSON ↔ camelCase Dart; QR type `leader` must be added alongside `area`/`collector`/`resident`.
 - [ ] `copyWith`, value equality, `toString` for debugging.
 
 ### 5.2 Repository contracts
@@ -146,13 +144,13 @@ inside `design_system`; `melos run test` for the package passes.
 - [ ] Stable, deterministic UUID seed data for QR payloads.
 
 ### 5.4 Mock repositories (business rules)
-- [ ] Auth: `admin`/`admin`; UUID validation for `AreaID`, `CollectorID`, `ResidentID`.
-- [ ] Pickup: enforce `pickupDate >= today + 1 day` (H-1) and `count(areaId, date) < 5`.
+- [ ] Auth: Admin email/phone + password; UUID validation for `area:` / `leader:` / `collector:` / `resident:` login QR payloads.
+- [ ] Pickup: enforce `pickupDate >= today + 1 day` (H-1) and `count(areaId, date) < 5`; 4 statuses only; Collector completes `scheduled` tasks directly (no QR, no cancel).
 - [ ] Day filtering: Leader sees `>= today`; Collector sees `== today` and `scheduled` only.
-- [ ] Dues: `unpaid → pendingConfirmation → paid | rejected`.
-- [ ] Handover: Leader submit → `waitingConfirmation`; Collector confirm → `confirmed`.
+- [ ] Dues: `unpaid → pending → paid | rejected`; generate `TUN-YYMM-NNN` token + `paid_at` on submit; Leader validates by token then confirms.
+- [ ] Handover: Leader submit → `waiting_confirmation`; Collector confirm → `confirmed`.
 - [ ] Resident first login: name/address required, then appears in Leader's resident list.
-- [ ] Area creation generates `AreaID` + one `CollectorID` (schema supports many).
+- [ ] Area creation generates `AreaID` + `leader:` + `collector:` login QRs (schema supports many collectors).
 
 ### 5.5 Riverpod providers
 - [ ] Repository providers (one per contract) with mock defaults.
@@ -180,9 +178,9 @@ no UI dependency leaks into the domain layer.
 - [ ] Handles permission denied / invalid QR / camera error states.
 
 ### 3.2 `authentication`
-- [ ] Admin username/password login screen.
-- [ ] QR login flows for Leader (`AreaID`), Collector (`CollectorID`), Resident (`ResidentID`).
-- [ ] Simple `Profil` screen shared across roles (role label, editable name, area info, logout).
+- [ ] Admin email-or-phone + password login screen (no username field).
+- [ ] QR login flows for Leader (`leader:`), Collector (`collector:`), Resident (`resident:`); add the `leader` QR type.
+- [ ] Simple `Profil` screen shared across roles (role label, editable name/photo key, area info, logout).
 
 ### 3.3 `analytics_charts`
 - [ ] Shared bar/line chart wrappers and period filter sheet on top of the design system.
@@ -205,14 +203,14 @@ Per app, always in this order:
 5. Loading / Empty / Error / Populated for every async screen.
 
 ### 4.1 Admin (`apps/admin`) — tabs: Dashboard, Analytic, Profil
-- [ ] `ADM-01` Login Administrator (`admin`/`admin`).
+- [ ] `ADM-01` Login Administrator (email or phone + password).
 - [ ] `ADM-02` Dashboard (KPI, searchable Area list, `+` FAB).
-- [ ] `ADM-03` Kelola/Tambah/Edit Area sheets + `AreaID`/`CollectorID` QR view/regenerate.
+- [ ] `ADM-03` Kelola/Tambah/Edit Area sheets + `AreaID` / `leader:` / `collector:` QR view/regenerate.
 - [ ] `ADM-04` Analytic (cross-RT operational + deposit recap).
 - [ ] `ADM-05` Profil.
 
 ### 4.2 Resident (`apps/resident`) — tabs: Dashboard, Pengajuan, Pembayaran, History
-- [ ] `RES-01` Scan `ResidentID` login.
+- [ ] `RES-01` Scan `resident:` QR login.
 - [ ] `RES-02` Lengkapi Data Warga (first login).
 - [ ] `RES-03` Dashboard (KPI, approval banner, 4-step stepper, CTA).
 - [ ] `RES-04` Pengajuan (H-1 date + 5/day quota feedback).
@@ -221,25 +219,25 @@ Per app, always in this order:
 - [ ] `RES-07` Profil.
 
 ### 4.3 Leader (`apps/leader`) — tabs: Dashboard, Task, Iuran, Data Warga, Analytic
-- [ ] `LDR-01` Scan `AreaID` login.
+- [ ] `LDR-01` Scan `leader:` QR login.
 - [ ] `LDR-02` Dashboard (KPI, cash confirmations, `AreaID` QR, `Serah Terima Kas`).
 - [ ] `LDR-03` Task (day-grouped today+future, max 5/day, detail sheet, Terima/Tolak).
 - [ ] `LDR-04` Iuran (status/month/year filters).
-- [ ] `LDR-05` Data Warga (`ResidentID` generation + registered list).
-- [ ] `LDR-06` Serah Terima Kas sheet (nominal + photo proof).
+- [ ] `LDR-05` Data Warga (`resident:` QR generation + registered list).
+- [ ] `LDR-06` Serah Terima Kas sheet (amount + photo proof).
 - [ ] `LDR-07` Analytic (3 sub-tabs).
 - [ ] `LDR-08` Profil.
 
 ### 4.4 Collector (`apps/collector`) — tabs: Dashboard, Task, Scan QRIS, Analytic
-- [ ] `COL-01` Scan `CollectorID` login.
+- [ ] `COL-01` Scan `collector:` QR login.
 - [ ] `COL-02` Dashboard (2-column KPI, today's approved pickups, scan proof list + filters,
       deposit confirmation banner).
 - [ ] `COL-03` Scan QRIS `01 Mulai` (AreaID + live photo) / `02 Selesai`
       (AreaID + live photo + volume enum `small`/`medium`/`large`/`extraLarge`).
-- [ ] `COL-04` Konfirmasi Setoran Kas sheet (nominal + proof → confirm).
-- [ ] `COL-05` Analytic.
+- [ ] `COL-04` Konfirmasi Setoran Kas sheet (amount + proof → confirm).
+- [ ] `COL-05` Analytic (`*_volume` fields).
 - [ ] `COL-06` Profil.
-- [ ] `COL-07` Task list (today's assigned pickups, detail, cancel with reason).
+- [ ] `COL-07` Task list (today's `scheduled` pickups, detail, mark `completed` directly — no cancel/reject).
 
 ### Exit criteria
 Each app runs independently on mock data, follows its Figma-derived tab structure, and passes

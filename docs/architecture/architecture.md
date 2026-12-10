@@ -126,13 +126,17 @@ flowchart TB
 
 ## 3. Core Domain Models (`packages/shared`)
 
-Key immutable domain entities reflecting the approved specification:
-- **`Area`**: `id`, `rtNo`, `rwNo`, `kelurahan`, `kecamatan`, `city`, `areaId` (UUID QR), `collectorIds` (`List<String>` — 1 UUID QR in MVP, structured for multi-collector future).
-- **`UserProfile`**: `id`, `role` (`admin`, `leader`, `resident`, `collector`), `name` (nullable until user sets it), `areaId`, `blockAddress` (for Resident), `familyCount` (number of family members, editable by Leader).
-- **`PickupRequest`**: `id`, `areaId`, `residentId`, `residentName`, `address`, `eventType`, `pickupDate` (validated `>= H+1`), `pickupTime`, `notes`, `status` (`submitted`, `reviewed`, `scheduled`, `completed`, `rejected`).
-- **`CollectionScan`**: `id`, `areaId`, `collectorId`, `startedAt`, `arrivalPhotoPath` (camera-only), `completedAt`, `completionPhotoPath` (camera-only), `estimatedVolume` (`EstimatedVolume.small | medium | large | extraLarge`), `status` (`inProgress`, `completed`).
-- **`DuesPayment`**: `id`, `areaId`, `residentId`, `periodMonth`, `periodYear`, `amount`, `method` (`cash` for MVP), `status` (`unpaid`, `pendingConfirmation`, `paid`, `rejected`), `paidAt`.
-- **`CashHandover`**: `id`, `areaId`, `leaderId`, `collectorId`, `nominal`, `proofPhotoPath`, `status` (`waitingConfirmation`, `confirmed`), `submittedAt`, `confirmedAt`.
+> **MVP note**: the Dart models below still describe the seeded mock layer. The **backend contract** is defined by [docs/database/erd.md](../database/erd.md) and [docs/api/README.md](../api/README.md). During API migration the DTO layer maps snake_case JSON to these camelCase models. Fields explicitly removed from the backend contract (`pickupTime`, `reviewed` status, `username`, `resident_qrs`) must be removed from the Dart layer as part of that migration; enum wire values change (`pendingConfirmation` → `pending`, `inProgress` → `in_progress`, `extraLarge` → `extra_large`, `waitingConfirmation` → `waiting_confirmation`).
+
+Target backend entities (see ERD §2 for the authoritative schema):
+- **`Area`** → `areas`: `id`, `areaQrId`, `rtNo`, `rwNo`, `subDistrict`, `district`, `city`, `active`.
+- **`UserProfile`** → `users` + one `user_*` profile: `id`, `role`, `email?`, `phone?`, `password` (hash), `active`, profile `id`, `userId`, `name?`, `photoKey?`, `areaId?`, `loginQrId?`, `address?`, `familyCount`.
+- **`PickupRequest`** → `pickup_requests`: `id`, `areaId`, `userId`, `userName`, `userAddress`, `eventType`, `pickupDate`, `status` (`submitted` / `scheduled` / `completed` / `rejected`), `reviewedBy?`, `reviewedAt?`, `rejectionReason?`, `completedBy?`, `completedAt?`, `notes?`. **No `pickupTime`, no `reviewed` status.**
+- **`CollectionScan`** → `collection_scans`: `id`, `areaId`, `userId`, `startedAt`, `startPhotoKey`, `completedAt?`, `completionPhotoKey?`, `estimatedVolume?`, `volumeLiters?`, `dominantCategory?`, `status` (`in_progress` / `completed`).
+- **`DuesPayment`** → `dues_payments`: `id`, `areaId`, `userId`, `userName`, `userAddress`, `periodMonth`, `periodYear`, `amount`, `method`, `status` (`unpaid` / `pending` / `paid` / `rejected`), `token?`, `paidAt?`, `confirmedBy?`, `confirmedAt?`, `rejectionReason?`.
+- **`CashHandover`** → `cash_handovers`: `id`, `areaId`, `giverId`, `recipientId`, `amount`, `proofPhotoKey`, `status` (`waiting_confirmation` / `confirmed`), `submittedAt`, `confirmedAt?`.
+
+MVP Dart equivalents (unchanged code, for reference): `Area(id, rtNo, rwNo, kelurahan, kecamatan, city, areaId, collectorIds)`, `UserProfile(id, role, name?, areaId?, blockAddress?, familyCount)`, `PickupRequest(... pickupTime, status with reviewed ...)`, `CollectionScan(... arrivalPhotoPath ...)`, `DuesPayment(... pendingConfirmation, paidAt ...)`, `CashHandover(... leaderId, collectorId, nominal, proofPhotoPath ...)`.
 
 ### 3.1 Estimated Volume Mapping (`EstimatedVolume`)
 

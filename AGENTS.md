@@ -69,6 +69,7 @@ Follow the strict unidirectional dependency graph defined in `docs/architecture/
 
 ## 8. Development Workflow & Restrictions
 - Before implementing new features, read `docs/requirements/requirements.md`, `docs/architecture/architecture.md`, `DESIGN.md`, and `docs/open-questions.md`.
+- For any data model, database, or HTTP endpoint work, `docs/database/erd.md` and `docs/api/README.md` (+ the feature/role files under `docs/api/`) are the authoritative contract; keep Dart DTOs/mappers aligned with their snake_case wire format.
 - Run `melos bootstrap`, `melos run analyze`, and `melos run test` after package or dependency changes.
 - Always update the affected package's `CHANGELOG.md` when changing that package.
 - **Restrictions**:

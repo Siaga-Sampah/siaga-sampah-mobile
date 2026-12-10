@@ -1,21 +1,21 @@
 # API Contract — Role: Leader / Ketua RT (`apps/leader`)
 
 > Shared conventions: [README.md](README.md). Feature details: [auth.md](auth.md), [resident.md](resident.md), [pickup-request.md](pickup-request.md), [dues-payment.md](dues-payment.md), [cash-handover.md](cash-handover.md), [analytics.md](analytics.md).  
-> Role code: `leader`. The Leader is bound to exactly one Area by scanning `AreaID`, and only one leader per Area is active (`docs/database/erd.md` §4.1).
+> Leader is bound to an Area via the `leader:` login QR issued by Admin. Multiple Leader rows per Area are technically possible in MVP; operationally one.
 
 ## 1. Endpoint index
 
 | Step | Method | Path | Purpose | Feature doc |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | `POST` | `/v1/auth/qr/login` | Scan `AreaID` to sign in & bind Area | [auth.md](auth.md) |
-| 2 | `GET` / `PATCH` | `/v1/auth/me` | Read / edit own profile (name) | [auth.md](auth.md) |
-| 3 | `POST` | `/v1/resident-qr-codes` | Issue unassigned `ResidentID` QR | [resident.md](resident.md) |
+| 1 | `POST` | `/v1/auth/qr/login` | Scan `leader:` QR to sign in | [auth.md](auth.md) |
+| 2 | `GET` / `PATCH` | `/v1/auth/me` | Read / edit own profile | [auth.md](auth.md) |
+| 3 | `POST` | `/v1/residents` | Generate Resident account + `resident:` QR | [resident.md](resident.md) |
 | 4 | `GET` / `PATCH` / `DELETE` | `/v1/residents` | `Data Warga` list / edit / delete | [resident.md](resident.md) |
 | 5 | `GET` | `/v1/pickup-requests` | Day-grouped Task list (Today & Future) | [pickup-request.md](pickup-request.md) |
-| 6 | `POST` | `/v1/pickup-requests/{id}/approve` | `Terima` | [pickup-request.md](pickup-request.md) |
-| 7 | `POST` | `/v1/pickup-requests/{id}/reject` | `Tolak` | [pickup-request.md](pickup-request.md) |
-| 8 | `GET` | `/v1/dues-payments/pending` | `Perlu konfirmasi` dashboard list | [dues-payment.md](dues-payment.md) |
-| 9 | `GET` | `/v1/dues-payments/by-token` | Verify resident cash token | [dues-payment.md](dues-payment.md) |
+| 6 | `POST` | `/v1/pickup-requests/{id}/approve` | `Terima` → `scheduled` | [pickup-request.md](pickup-request.md) |
+| 7 | `POST` | `/v1/pickup-requests/{id}/reject` | `Tolak` → `rejected` | [pickup-request.md](pickup-request.md) |
+| 8 | `GET` | `/v1/dues-payments/pending` | `Perlu konfirmasi` list | [dues-payment.md](dues-payment.md) |
+| 9 | `GET` | `/v1/dues-payments/by-token` | Validate token from Resident QR | [dues-payment.md](dues-payment.md) |
 | 10 | `POST` | `/v1/dues-payments/{id}/confirm` | `Konfirmasi Lunas` | [dues-payment.md](dues-payment.md) |
 | 11 | `POST` | `/v1/dues-payments/{id}/reject` | `Tolak` cash payment | [dues-payment.md](dues-payment.md) |
 | 12 | `GET` / `POST` | `/v1/cash-handovers` | Deposit history / `Serah Terima Kas` | [cash-handover.md](cash-handover.md) |
@@ -25,7 +25,7 @@ All requests require `Authorization: Bearer <access_token>` except step 1.
 
 ---
 
-## 2. Sign in by `AreaID` QR
+## 2. Sign in by `leader:` QR
 
 ### Request body
 
@@ -36,7 +36,7 @@ Content-Type: application/json
 
 ```json
 {
-  "qr_code": "area:b1000000-0000-4000-8000-000000000003",
+  "qr_code": "leader:b2000000-0000-4000-8000-000000000001",
   "role": "leader"
 }
 ```
@@ -49,10 +49,17 @@ Content-Type: application/json
     "user": {
       "id": "20000000-0000-4000-8000-000000000001",
       "role": "leader",
-      "name": "Hendra Wijaya",
-      "area_id": "a1000000-0000-4000-8000-000000000003",
-      "address": null,
-      "family_count": 0,
+      "email": null,
+      "phone": null,
+      "active": true,
+      "profile": {
+        "id": "a2000000-0000-4000-8000-000000000001",
+        "user_id": "20000000-0000-4000-8000-000000000001",
+        "area_id": "a1000000-0000-4000-8000-000000000003",
+        "login_qr_id": "b2000000-0000-4000-8000-000000000001",
+        "name": "Hendra Wijaya",
+        "photo_key": null
+      },
       "profile_complete": true
     },
     "is_new_user": false,
@@ -63,24 +70,22 @@ Content-Type: application/json
 }
 ```
 
-**Rules**: QR type must be `area`; a `collector:` / `resident:` QR → `401 auth_error`. The Area and the active leader account must exist → `404 not_found`. Set the name later via `PATCH /v1/auth/me`.
+**Rules**: QR type must be `leader` (issued by Admin via `POST /v1/areas`); wrong type → `401 auth_error`; unknown QR → `404 not_found`. Set own name via `PATCH /v1/auth/me`.
 
 ---
 
-## 3. Issue `ResidentID` QR
+## 3. Generate a Resident
 
 ### Request body
 
 ```http
-POST /v1/resident-qr-codes
+POST /v1/residents
 Authorization: Bearer <access_token>
 Content-Type: application/json
 ```
 
 ```json
-{
-  "area_id": "a1000000-0000-4000-8000-000000000003"
-}
+{ "area_id": "a1000000-0000-4000-8000-000000000003" }
 ```
 
 ### Response body — `201 Created`
@@ -88,19 +93,24 @@ Content-Type: application/json
 ```json
 {
   "data": {
-    "qr_code": "resident:d1000000-0000-4000-8000-000000000009",
+    "id": "a3000000-0000-4000-8000-000000000009",
+    "user_id": "30000000-0000-4000-8000-000000000009",
     "area_id": "a1000000-0000-4000-8000-000000000003",
-    "is_used": false,
+    "login_qr": "resident:d1000000-0000-4000-8000-000000000009",
+    "name": null,
+    "photo_key": null,
+    "address": null,
+    "family_count": 0,
     "created_at": "2026-12-10T09:05:00+07:00"
   }
 }
 ```
 
-**Rules**: `area_id` must equal the token's Area, else `403 permission_denied`. No name or address is entered here (`OQ-002`). Each QR is single-use.
+**Rules**: `area_id` must be the Leader's own Area (`403` otherwise). Leader shares the `resident:` QR offline; Resident completes name/address after scanning.
 
 ---
 
-## 4. Edit a resident (`Data Warga`)
+## 4. Edit resident (`Data Warga`)
 
 ### Request body
 
@@ -123,18 +133,20 @@ Content-Type: application/json
 ```json
 {
   "data": {
-    "id": "30000000-0000-4000-8000-000000000001",
-    "role": "resident",
-    "name": "Budi Santoso",
+    "id": "a3000000-0000-4000-8000-000000000001",
+    "user_id": "30000000-0000-4000-8000-000000000001",
     "area_id": "a1000000-0000-4000-8000-000000000003",
+    "login_qr": "resident:d1000000-0000-4000-8000-000000000001",
+    "name": "Budi Santoso",
+    "photo_key": null,
     "address": "Blok A2 No. 05",
     "family_count": 5,
-    "profile_complete": true
+    "created_at": "2026-12-01T07:00:00+07:00"
   }
 }
 ```
 
-**Rules**: only `name`, `family_count`, `address` are editable (`OQ-012`); `family_count >= 1` → `400 validation_error`. `nik_kk` / `phone` are not accepted or returned in MVP.
+**Rules**: only `name`, `family_count`, `address`, `photo_key` editable (`OQ-012`); `family_count >= 1` when provided. No `nik_kk` / `phone` in MVP.
 
 ---
 
@@ -159,31 +171,38 @@ Authorization: Bearer <access_token>
   "data": {
     "id": "50000000-0000-4000-8000-000000000003",
     "area_id": "a1000000-0000-4000-8000-000000000003",
-    "resident_id": "30000000-0000-4000-8000-000000000001",
-    "resident_name": "Budi Santoso",
-    "address": "Blok A2 No. 05",
+    "user_id": "30000000-0000-4000-8000-000000000001",
+    "user_name": "Budi Santoso",
+    "user_address": "Blok A2 No. 05",
     "event_type": "Pengajian",
     "pickup_date": "2026-12-12",
-    "pickup_time": "09:00",
-    "notes": "Mohon diambil pagi.",
     "status": "scheduled",
-    "created_at": "2026-12-09T11:00:00+07:00",
+    "reviewed_by": "20000000-0000-4000-8000-000000000001",
     "reviewed_at": "2026-12-10T07:30:00+07:00",
-    "rejection_reason": null
+    "rejection_reason": null,
+    "completed_by": null,
+    "completed_at": null,
+    "notes": "Mohon diambil pagi.",
+    "created_at": "2026-12-09T11:00:00+07:00"
   }
 }
 ```
 
-Reject alternative — request body `{ "reason": "Jadwal bentrok dengan pengangkutan rutin." }` → same object with `status: "rejected"`. **Rules**: approve only from `submitted`/`reviewed`; cannot reject `completed`; past requests are hidden by default. The 5/day quota counts rejected requests too.
+Reject: body `{ "reason": "Jadwal bentrok dengan pengangkutan rutin." }` → `status: "rejected"`. **Rules**: only `submitted` may be approved/rejected; `409 conflict` otherwise. No `pickup_time`. Rejected requests still count toward 5/day.
 
 ---
 
-## 6. Confirm a cash dues payment
+## 6. Confirm dues by scanned token
 
 ### Request
 
 ```http
 GET /v1/dues-payments/pending?area_id=a1000000-0000-4000-8000-000000000003
+Authorization: Bearer <access_token>
+```
+
+```http
+GET /v1/dues-payments/by-token?token=TUN-2612-002
 Authorization: Bearer <access_token>
 ```
 
@@ -199,21 +218,23 @@ Authorization: Bearer <access_token>
   "data": {
     "id": "40000000-0000-4000-8000-000000000002",
     "area_id": "a1000000-0000-4000-8000-000000000003",
-    "resident_id": "30000000-0000-4000-8000-000000000001",
-    "resident_name": "Budi Santoso",
+    "user_id": "30000000-0000-4000-8000-000000000001",
+    "user_name": "Budi Santoso",
+    "user_address": "Blok A2 No. 05",
     "period": "2026-12",
     "amount": 25000,
     "method": "cash",
     "status": "paid",
     "token": "TUN-2612-002",
     "paid_at": "2026-12-10T09:20:00+07:00",
+    "confirmed_by": "20000000-0000-4000-8000-000000000001",
     "confirmed_at": "2026-12-10T10:05:00+07:00",
     "rejection_reason": null
   }
 }
 ```
 
-`GET /v1/dues-payments/by-token?token=TUN-2612-002` resolves the same record. **Rules**: only `pending_confirmation` may be confirmed/rejected → `409 conflict` otherwise; cash only (`OQ-005`).
+**Rules**: scan shows details → explicit `Konfirmasi Lunas` tap. Only `pending` → `paid` (`409` otherwise); wrong Area → `403`; unknown token → `404`. Reject alternative: `POST /{id}/reject` with optional `reason`.
 
 ---
 
@@ -230,9 +251,9 @@ Content-Type: application/json
 ```json
 {
   "area_id": "a1000000-0000-4000-8000-000000000003",
-  "collector_id": "20000000-0000-4000-8000-000000000002",
-  "nominal": 650000,
-  "proof_photo_path": "proofs/2026-12/handover-01.jpg"
+  "recipient_id": "20000000-0000-4000-8000-000000000002",
+  "amount": 650000,
+  "proof_photo_key": "proofs/2026-12/handover-01.jpg"
 }
 ```
 
@@ -243,10 +264,10 @@ Content-Type: application/json
   "data": {
     "id": "70000000-0000-4000-8000-000000000001",
     "area_id": "a1000000-0000-4000-8000-000000000003",
-    "leader_id": "20000000-0000-4000-8000-000000000001",
-    "collector_id": "20000000-0000-4000-8000-000000000002",
-    "nominal": 650000,
-    "proof_photo_path": "proofs/2026-12/handover-01.jpg",
+    "giver_id": "20000000-0000-4000-8000-000000000001",
+    "recipient_id": "20000000-0000-4000-8000-000000000002",
+    "amount": 650000,
+    "proof_photo_key": "proofs/2026-12/handover-01.jpg",
     "status": "waiting_confirmation",
     "submitted_at": "2026-12-10T12:30:00+07:00",
     "confirmed_at": null
@@ -254,7 +275,7 @@ Content-Type: application/json
 }
 ```
 
-**Rules**: `nominal > 0`, photo required; `leader_id` comes from the token and must be the Area's active leader; the Collector must belong to that Area.
+`giver_id` comes from the token; `amount > 0`, photo required, recipient must be a Collector in the Area.
 
 ---
 
@@ -280,16 +301,14 @@ Authorization: Bearer <access_token>
     "dues_target": 125000,
     "routine_pickups": 18,
     "extra_pickups": 4,
-    "volume_m3": 4.28,
+    "total_volume": 4.28,
     "deposit_total": 1150000,
-    "predicted_volume_m3": 4.6,
+    "predicted_volume": 4.6,
     "trend": [],
     "area_breakdown": []
   }
 }
 ```
-
-`area_id` is required for Leader and must match the token; `area_breakdown` is always `[]`.
 
 ---
 
@@ -297,15 +316,15 @@ Authorization: Bearer <access_token>
 
 ```mermaid
 flowchart TD
-    A["Scan AreaID QR"] --> B["GET /auth/me"]
-    B --> C["POST /resident-qr-codes<br/>issue ResidentID"]
-    C --> D["GET /pickup-requests<br/>Today & Future"]
+    A["Scan leader: QR"] --> B["GET /auth/me"]
+    B --> C["POST /residents<br/>issue resident: QR"]
+    C --> D["GET /pickup-requests<br/>Today and Future"]
     D --> E{"Decision"}
     E -->|Terima| F["POST /{id}/approve"]
     E -->|Tolak| G["POST /{id}/reject"]
     F --> H["GET /dues-payments/pending"]
     G --> H
-    H --> I["POST /{id}/confirm or /reject"]
+    H --> I["Scan token QR then POST /{id}/confirm or /reject"]
     I --> J["POST /cash-handovers<br/>Serah Terima Kas"]
     J --> K["GET /analytics"]
 ```
@@ -314,8 +333,9 @@ flowchart TD
 
 | Rule | Detail |
 | :--- | :--- |
-| Area scope | Every `area_id` must equal the token's; mismatches → `403 permission_denied`. |
-| Single active leader | Setting another leader `active = true` forces this leader inactive; the token then loses Area access. |
-| Past requests hidden | Leader queries default to `from = today`; no past approval allowed. |
-| Cash only | `method` is always `cash`; bank transfer is not accepted in MVP. |
-| No collector actions | Confirming a handover or completing a scan returns `403 permission_denied`. |
+| Area scope | Every `area_id` must equal the token profile's; mismatch → `403 permission_denied`. |
+| Login QR | `leader:` QR issued by Admin (`POST /v1/areas`); requires `leader` QR type in Dart. |
+| Past requests hidden | Leader default `from = today`; no past approval. |
+| Cash only | `method` always `cash`; dues confirmed by token QR + explicit tap. |
+| No collector actions | Confirming handovers or completing scans → `403 permission_denied`. |
+| Leader count | Multiple Leader rows per Area possible in DB; operationally one (MVP limitation). |

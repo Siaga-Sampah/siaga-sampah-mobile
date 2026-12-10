@@ -1,7 +1,7 @@
 # API Contract — Area / RT (`/v1/areas`)
 
-> Shared conventions: [README.md](README.md). Admin-only feature (`FR-ADMIN-002`, `FR-ADMIN-003`).  
-> Domain source: `AreaRepository`, `Area` in `packages/shared`.
+> Shared conventions: [README.md](README.md). Admin-only (`FR-ADMIN-002`, `FR-ADMIN-003`).  
+> ERD fields: `area_qr_id`, `sub_district`, `district`, `active`.
 
 ## Endpoints
 
@@ -9,20 +9,38 @@
 | :--- | :--- | :--- | :--- |
 | `GET` | `/v1/areas` | Searchable, paginated Area list | admin |
 | `GET` | `/v1/areas/{id}` | Area detail | admin |
-| `GET` | `/v1/areas/validate` | Validate an `AreaID` / `CollectorID` QR and return its Area | admin |
+| `GET` | `/v1/areas/validate` | Validate an `AreaID` QR and resolve its Area | admin |
 | `POST` | `/v1/areas` | Create Area + generate QRs | admin |
-| `PATCH` | `/v1/areas/{id}` | Edit Area fields / active flag | admin |
+| `PATCH` | `/v1/areas/{id}` | Edit Area fields / `active` | admin |
 | `DELETE` | `/v1/areas/{id}` | Soft-delete Area | admin |
-| `POST` | `/v1/areas/{id}/qr/regenerate` | Regenerate both QR codes | admin |
+| `POST` | `/v1/areas/{id}/qr/regenerate` | Regenerate Area QR | admin |
+
+---
+
+## Area object
+
+```json
+{
+  "id": "a1000000-0000-4000-8000-000000000003",
+  "area_qr_id": "b1000000-0000-4000-8000-000000000003",
+  "rt_no": "03",
+  "rw_no": "02",
+  "sub_district": "Melati",
+  "district": "Sukamaju",
+  "city": "Kota Bekasi",
+  "active": true,
+  "created_at": "2026-12-01T07:00:00+07:00"
+}
+```
+
+QR payloads are composed by the API: `area:<area_qr_id>`, `leader:<login_qr_id>`, `collector:<login_qr_id>`. The DB stores only the UUID part.
 
 ---
 
 ## 1. `GET /v1/areas`
 
-### Request
-
 ```http
-GET /v1/areas?page=1&per_page=20&search=Melati&is_active=true
+GET /v1/areas?page=1&per_page=20&search=Melati&active=true
 Authorization: Bearer <access_token>
 ```
 
@@ -30,40 +48,21 @@ Authorization: Bearer <access_token>
 | :--- | :--- | :--- | :--- |
 | `page` | integer | `1` | `>= 1`. |
 | `per_page` | integer | `20` | `1..100`. |
-| `search` | string | — | Case-insensitive match on `rt_no`, `rw_no`, `kelurahan`, `kecamatan`, `city`. |
-| `is_active` | boolean | — | `true` / `false`. |
+| `search` | string | — | Case-insensitive on `rt_no`, `rw_no`, `sub_district`, `district`, `city`. |
+| `active` | boolean | — | `true` / `false`. |
 
 ### Response `200 OK`
 
 ```json
 {
-  "data": [
-    {
-      "id": "a1000000-0000-4000-8000-000000000003",
-      "rt_no": "03",
-      "rw_no": "02",
-      "kelurahan": "Melati",
-      "kecamatan": "Sukamaju",
-      "city": "Kota Bekasi",
-      "area_qr": "area:b1000000-0000-4000-8000-000000000003",
-      "collector_qrs": [
-        "collector:c1000000-0000-4000-8000-000000000003"
-      ],
-      "is_active": true,
-      "created_at": "2026-12-01T07:00:00+07:00"
-    }
-  ],
+  "data": [ { "id": "a1000000-0000-4000-8000-000000000003", "area_qr_id": "b1000000-0000-4000-8000-000000000003", "rt_no": "03", "rw_no": "02", "sub_district": "Melati", "district": "Sukamaju", "city": "Kota Bekasi", "active": true, "created_at": "2026-12-01T07:00:00+07:00" } ],
   "meta": { "page": 1, "per_page": 20, "total": 3, "total_pages": 1 }
 }
 ```
 
-> `area_qr` / `collector_qrs` are **raw QR payloads** (`<type>:<uuid>`), ready to render with `qr_flutter`. The ERD stores only the UUID part in `areas.area_qr` and `user_collectors.collector_qr`.
-
 ---
 
 ## 2. `GET /v1/areas/{id}`
-
-### Request
 
 ```http
 GET /v1/areas/a1000000-0000-4000-8000-000000000003
@@ -72,45 +71,22 @@ Authorization: Bearer <access_token>
 
 ### Response `200 OK`
 
-```json
-{
-  "data": {
-    "id": "a1000000-0000-4000-8000-000000000003",
-    "rt_no": "03",
-    "rw_no": "02",
-    "kelurahan": "Melati",
-    "kecamatan": "Sukamaju",
-    "city": "Kota Bekasi",
-    "area_qr": "area:b1000000-0000-4000-8000-000000000003",
-    "collector_qrs": [
-      "collector:c1000000-0000-4000-8000-000000000003"
-    ],
-    "is_active": true,
-    "created_at": "2026-12-01T07:00:00+07:00"
-  }
-}
-```
+Area object as above.
 
 | HTTP | Code | Condition |
 | :--- | :--- | :--- |
-| `404` | `not_found` | Area ID unknown or soft-deleted. |
+| `404` | `not_found` | Area unknown or deleted. |
 
 ---
 
 ## 3. `GET /v1/areas/validate`
 
-Validates a scanned QR string and resolves it to an Area. A **well-formed but unrecognized** QR is a normal validation outcome: it returns `200 OK` with `valid: false` (not an error envelope), so the client can show inline feedback. Only a **malformed** payload is an HTTP error. Role login itself uses `POST /v1/auth/qr/login`.
-
-### Request
+Validates a scanned QR string. A well-formed but unrecognized QR returns `200` with `valid: false`; only malformed input is an HTTP error.
 
 ```http
 GET /v1/areas/validate?qr_code=area%3Ab1000000-0000-4000-8000-000000000003
 Authorization: Bearer <access_token>
 ```
-
-| Query param | Type | Rule |
-| :--- | :--- | :--- |
-| `qr_code` | string | Required. Raw `<type>:<uuid>`; accepted types: `area`, `collector`. |
 
 ### Success — `200 OK`
 
@@ -121,25 +97,20 @@ Authorization: Bearer <access_token>
     "qr_type": "area",
     "area": {
       "id": "a1000000-0000-4000-8000-000000000003",
+      "area_qr_id": "b1000000-0000-4000-8000-000000000003",
       "rt_no": "03",
       "rw_no": "02",
-      "kelurahan": "Melati",
-      "kecamatan": "Sukamaju",
+      "sub_district": "Melati",
+      "district": "Sukamaju",
       "city": "Kota Bekasi",
-      "area_qr": "area:b1000000-0000-4000-8000-000000000003",
-      "collector_qrs": [
-        "collector:c1000000-0000-4000-8000-000000000003"
-      ],
-      "is_active": true,
+      "active": true,
       "created_at": "2026-12-01T07:00:00+07:00"
     }
   }
 }
 ```
 
-A `collector:` QR resolves to the same object — the Area that collector belongs to.
-
-### Failure — `200 OK` with `valid: false`
+### Failure — `200 OK`
 
 ```json
 {
@@ -148,41 +119,31 @@ A `collector:` QR resolves to the same object — the Area that collector belong
     "qr_type": "resident",
     "area": null,
     "reason": "unsupported_qr_type",
-    "message": "QR bukan AreaID / CollectorID yang dikenali."
+    "message": "QR bukan AreaID yang dikenali."
   }
 }
 ```
 
-`reason` values: `unsupported_qr_type` (e.g. `resident:` / `operation:`), `qr_not_found` (UUID not assigned to any Area), `area_inactive` (Area soft-deleted or `is_active = false`).
+`reason`: `unsupported_qr_type`, `qr_not_found`, `area_inactive`.
 
-### Failure — malformed payload `400 Bad Request`
+### Malformed — `400 Bad Request`
 
 ```json
 {
   "error": {
     "code": "validation_error",
     "message": "Kode QR tidak valid.",
-    "details": {
-      "qr_code": ["Format QR harus <type>:<uuid>."]
-    },
+    "details": { "qr_code": ["Format QR harus <type>:<uuid>."] },
     "trace_id": "01JFH8Z3K9M2P4R7T5V6W8Y0AB"
   }
 }
 ```
 
-| HTTP | Code | Condition |
-| :--- | :--- | :--- |
-| `200` | — | Well-formed QR, but `valid: false` with a `reason`. |
-| `400` | `validation_error` | Missing or malformed `qr_code`. |
-| `401` | `unauthorized` | Missing/expired Bearer token. |
-
 ---
 
 ## 4. `POST /v1/areas`
 
-Creates the Area and **automatically generates** `AreaID` and one `CollectorID` QR (`FR-ADMIN-003`). Admin never submits Leader/Collector names (`OQ-002`).
-
-### Request
+Creates the Area, its `area_qr_id`, and the Leader/Collector profiles with their login QRs. Admin enters no names (`OQ-002`).
 
 ```http
 POST /v1/areas
@@ -194,8 +155,8 @@ Content-Type: application/json
 {
   "rt_no": "04",
   "rw_no": "02",
-  "kelurahan": "Melati",
-  "kecamatan": "Sukamaju",
+  "sub_district": "Melati",
+  "district": "Sukamaju",
   "city": "Kota Bekasi"
 }
 ```
@@ -206,16 +167,15 @@ Content-Type: application/json
 {
   "data": {
     "id": "a1000000-0000-4000-8000-000000000004",
+    "area_qr_id": "b1000000-0000-4000-8000-000000000004",
     "rt_no": "04",
     "rw_no": "02",
-    "kelurahan": "Melati",
-    "kecamatan": "Sukamaju",
+    "sub_district": "Melati",
+    "district": "Sukamaju",
     "city": "Kota Bekasi",
-    "area_qr": "area:b1000000-0000-4000-8000-000000000004",
-    "collector_qrs": [
-      "collector:c1000000-0000-4000-8000-000000000004"
-    ],
-    "is_active": true,
+    "active": true,
+    "leader_login_qr": "leader:b2000000-0000-4000-8000-000000000004",
+    "collector_login_qr": "collector:c2000000-0000-4000-8000-000000000004",
     "created_at": "2026-12-10T08:15:00+07:00"
   }
 }
@@ -223,58 +183,34 @@ Content-Type: application/json
 
 ### Rules & validation
 
-| Field | Type | Required | Rule |
-| :--- | :--- | :---: | :--- |
-| `rt_no` | string | yes | Trimmed, non-empty. |
-| `rw_no` | string | yes | Trimmed, non-empty. |
-| `kelurahan` | string | yes | Trimmed, non-empty. |
-| `kecamatan` | string | yes | Trimmed, non-empty. |
-| `city` | string | yes | Trimmed, non-empty. |
-
-- The tuple `(rt_no, rw_no, kelurahan, kecamatan, city)` must be unique among non-deleted Areas → `409 conflict`.
-- `area_qr` and `collector_qrs` are server-generated UUID v4; client-supplied values are ignored.
-- MVP issues exactly **one** CollectorID per Area; the array shape is kept for multi-collector support.
+- All five address fields are required, trimmed, non-empty.
+- `(rt_no, rw_no, sub_district, district, city)` must be unique among non-deleted Areas → `409 conflict`.
+- `area_qr_id` and the two login QRs are server-generated; client values are ignored.
+- Returns the generated login QRs here so Admin can share them with Leader and Collector.
+- Admin does **not** enter Leader/Collector names; those are filled by the users via `PATCH /v1/auth/me`.
 
 ### Errors
 
 | HTTP | Code | Condition |
 | :--- | :--- | :--- |
-| `400` | `validation_error` | Any required field empty: `Lengkapi data area.` with `details` per field. |
+| `400` | `validation_error` | Any required field empty, with `details` per field. |
 | `409` | `conflict` | Duplicate RT address. |
 
 ---
 
 ## 5. `PATCH /v1/areas/{id}`
 
-Partial update. Omitted fields are unchanged.
-
-### Request
-
 ```json
-{
-  "kelurahan": "Melati Barat",
-  "is_active": false
-}
+{ "sub_district": "Melati Barat", "active": false }
 ```
 
 ### Response `200 OK`
 
-Full Area object (as §2).
-
-### Rules & validation
-
-| Field | Type | Rule |
-| :--- | :--- | :--- |
-| `rt_no`, `rw_no`, `kelurahan`, `kecamatan`, `city` | string | If provided, trimmed and non-empty. |
-| `is_active` | boolean | Deactivating hides the Area from active lists but keeps history. |
-
-- Same uniqueness rule as create. `area_qr` / `collector_qrs` are not editable here — use §7.
-
-### Errors
+Area object. `area_qr_id` is not editable here — use §7.
 
 | HTTP | Code | Condition |
 | :--- | :--- | :--- |
-| `400` | `validation_error` | Empty string supplied for a required field. |
+| `400` | `validation_error` | Empty string for a required field. |
 | `404` | `not_found` | Area unknown. |
 | `409` | `conflict` | Result duplicates another Area. |
 
@@ -282,7 +218,7 @@ Full Area object (as §2).
 
 ## 6. `DELETE /v1/areas/{id}`
 
-Soft-delete. The Area and its QRs disappear from all list/lookup responses.
+Soft-delete.
 
 ```http
 DELETE /v1/areas/a1000000-0000-4000-8000-000000000004
@@ -294,13 +230,13 @@ Authorization: Bearer <access_token>
 | HTTP | Code | Condition |
 | :--- | :--- | :--- |
 | `404` | `not_found` | Area unknown/already deleted. |
-| `409` | `conflict` | Area still has active leaders, residents, or other referenced data. Reassign/deactivate first. |
+| `409` | `conflict` | Area still has leaders, collectors, residents, or other referenced data. Deactivate via `PATCH` instead. |
 
 ---
 
 ## 7. `POST /v1/areas/{id}/qr/regenerate`
 
-Issues a new `AreaID` UUID and a new `CollectorID` UUID. Old QR strings stop resolving immediately.
+Regenerates `area_qr_id` only. Leader/Collector login QRs live on their profile rows and are not changed here.
 
 ```http
 POST /v1/areas/a1000000-0000-4000-8000-000000000003/qr/regenerate
@@ -313,27 +249,16 @@ Authorization: Bearer <access_token>
 {
   "data": {
     "id": "a1000000-0000-4000-8000-000000000003",
+    "area_qr_id": "b1000000-0000-4000-8000-000000000099",
     "rt_no": "03",
     "rw_no": "02",
-    "kelurahan": "Melati",
-    "kecamatan": "Sukamaju",
+    "sub_district": "Melati",
+    "district": "Sukamaju",
     "city": "Kota Bekasi",
-    "area_qr": "area:b1000000-0000-4000-8000-000000000099",
-    "collector_qrs": [
-      "collector:c1000000-0000-4000-8000-000000000099"
-    ],
-    "is_active": true,
+    "active": true,
     "created_at": "2026-12-01T07:00:00+07:00"
   }
 }
 ```
 
-### Rules & validation
-
-- No request body.
-- Regeneration invalidates the **old** QR for both leader sign-in and collector sign-in; the mobile apps must be told to rescan.
-- Repeating the action is allowed and always produces a new pair (not idempotent by design; use `Idempotency-Key` if a retrying client needs stability).
-
-| HTTP | Code | Condition |
-| :--- | :--- | :--- |
-| `404` | `not_found` | Area unknown. |
+Old `area:` QR stops resolving immediately; clients must rescan.

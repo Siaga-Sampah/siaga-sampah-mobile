@@ -4,6 +4,21 @@
 
 ---
 
+## 0. Data & API Contract Revision (2026-12-11) — **APPROVED**
+
+Stakeholder-approved revisions to the data model and HTTP contract, now captured in [docs/database/erd.md](database/erd.md) and [docs/api/README.md](api/README.md):
+
+- **`OQ-015` — Admin login**: `username` removed; Admin logs in with **email + password or phone + password**. This supersedes the `admin`/`admin` username wording in `FR-AUTH-001`.
+- **`OQ-016` — Role login QRs**: the Leader logs in with a `leader:` QR issued by Admin (`user_leaders.login_qr_id`), not the `area:` QR. Collector uses `collector:`, Resident uses `resident:`. Requires a `leader` value in Dart `QrPayloadType`.
+- **`OQ-017` — Single identity table**: all user references in business tables point to `users.id`; role profiles have their own `id` plus `UNIQUE user_id`. No FK points at `user_leaders` / `user_residents` / `user_collectors`.
+- **`OQ-018` — Pickup simplification**: `pickup_time` removed; statuses limited to `submitted` / `scheduled` / `completed` / `rejected` (`reviewed` dropped). Collector marks a `scheduled` task `completed` with `POST /v1/pickup-requests/{id}/complete`, no QR. Collector cancellation/rejection removed — only Leader rejects.
+- **`OQ-019` — Dues status & token**: status `pendingConfirmation` → `pending`. A `TUN-YYMM-NNN` token + `paid_at` are stored on submit; Resident shows the token as a QR, Leader scans → `GET /by-token` → `POST /{id}/confirm`.
+- **`OQ-020` — Active leader**: ignored for MVP. Only `users.active` / `areas.active` exist; multiple Leader rows per Area are possible in the DB but operationally one. No `user_leaders.active` and no related partial unique index.
+- **`OQ-021` — Storage naming**: `*_url` → `*_key`; columns store object-storage filenames with extension only (MinIO/S3 prefix is app config). Photo fields are nullable where completion is optional.
+- **`OQ-022` — Endpoint naming**: `/v1/areas/lookup` → `/v1/areas/validate` with success/failure bodies; dues table `dues_payments`; handover fields `amount`, `giver_id`, `recipient_id`; area fields `area_qr_id`, `sub_district`, `district`.
+
+---
+
 ## 1. Resolved Decisions (Approved for MVP)
 
 ### `OQ-001` — Single App vs Four Independent Applications — **RESOLVED**

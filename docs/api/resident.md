@@ -1,26 +1,43 @@
 # API Contract — Resident Onboarding (`/v1/residents`)
 
 > Shared conventions: [README.md](README.md). Leader-managed within its own Area (`FR-LEADER-002`, `OQ-012`).  
-> Domain source: `ResidentRepository`, `UserProfile` in `packages/shared`.
+> **Revision**: the Leader creates both the `users` account and the `user_residents` profile in one transaction, then shares the `resident:` login QR. The Resident completes name/address/family count after scanning. No separate QR-pool table or endpoint.
 
 ## Endpoints
 
 | Method | Path | Description | Roles |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/v1/residents` | Registered residents of an Area | leader |
-| `GET` | `/v1/residents/{id}` | Resident detail | leader |
-| `POST` | `/v1/resident-qr-codes` | Generate an unassigned `ResidentID` QR | leader |
-| `GET` | `/v1/resident-qr-codes` | List issued, unused QR codes | leader |
-| `PATCH` | `/v1/residents/{id}` | Edit `name`, `family_count`, `address` | leader |
-| `DELETE` | `/v1/residents/{id}` | Soft-delete resident | leader |
+| `GET` | `/v1/residents/{user_id}` | Resident detail by `users.id` | leader |
+| `POST` | `/v1/residents` | Generate account + profile + login QR | leader |
+| `PATCH` | `/v1/residents/{user_id}` | Edit `name`, `family_count`, `address` | leader |
+| `DELETE` | `/v1/residents/{user_id}` | Soft-delete resident | leader |
 
-> A Resident reads/updates **their own** profile via `GET/PATCH /v1/auth/me` ([auth.md](auth.md)) — there is no resident-scoped route under `/v1/residents`.
+> A Resident reads/updates **their own** profile via `GET/PATCH /v1/auth/me` ([auth.md](auth.md)).
+
+---
+
+## Resident profile object
+
+```json
+{
+  "id": "a3000000-0000-4000-8000-000000000009",
+  "user_id": "30000000-0000-4000-8000-000000000009",
+  "area_id": "a1000000-0000-4000-8000-000000000003",
+  "login_qr": "resident:d1000000-0000-4000-8000-000000000009",
+  "name": null,
+  "photo_key": null,
+  "address": null,
+  "family_count": 0,
+  "created_at": "2026-12-10T09:05:00+07:00"
+}
+```
+
+`login_qr` is a convenience composition of `resident:<login_qr_id>`. The DB stores only `login_qr_id`.
 
 ---
 
 ## 1. `GET /v1/residents`
-
-### Request
 
 ```http
 GET /v1/residents?area_id=a1000000-0000-4000-8000-000000000003&page=1&per_page=20&search=Siti
@@ -29,9 +46,9 @@ Authorization: Bearer <access_token>
 
 | Query param | Type | Required | Rule |
 | :--- | :--- | :---: | :--- |
-| `area_id` | UUID | yes | Must equal the Leader's token `area_id`; otherwise `403 permission_denied`. |
-| `page`, `per_page` | integer | no | Pagination, defaults `1` / `20`. |
-| `search` | string | no | Case-insensitive match on `name` / `address`. |
+| `area_id` | UUID | yes | Must equal the Leader's profile `area_id`; else `403 permission_denied`. |
+| `page`, `per_page` | integer | no | Defaults `1` / `20`. |
+| `search` | string | no | Case-insensitive on `name` / `address`. |
 
 ### Response `200 OK`
 
@@ -39,33 +56,26 @@ Authorization: Bearer <access_token>
 {
   "data": [
     {
-      "id": "30000000-0000-4000-8000-000000000001",
-      "role": "resident",
-      "name": "Budi Santoso",
+      "id": "a3000000-0000-4000-8000-000000000001",
+      "user_id": "30000000-0000-4000-8000-000000000001",
       "area_id": "a1000000-0000-4000-8000-000000000003",
+      "login_qr": "resident:d1000000-0000-4000-8000-000000000001",
+      "name": "Budi Santoso",
+      "photo_key": null,
       "address": "Blok A2 No. 05",
       "family_count": 4,
-      "profile_complete": true
-    },
-    {
-      "id": "30000000-0000-4000-8000-000000000002",
-      "role": "resident",
-      "name": "Siti Aminah",
-      "area_id": "a1000000-0000-4000-8000-000000000003",
-      "address": "Blok B1 No. 12",
-      "family_count": 3,
-      "profile_complete": true
+      "created_at": "2026-12-01T07:00:00+07:00"
     }
   ],
   "meta": { "page": 1, "per_page": 20, "total": 5, "total_pages": 1 }
 }
 ```
 
-Sorted by `name` ascending (matching `MockDataSource.residentsIn`).
+Sorted by `name` ascending. Residents whose profile is incomplete still appear (with `name: null`).
 
 ---
 
-## 2. `GET /v1/residents/{id}`
+## 2. `GET /v1/residents/{user_id}`
 
 ```http
 GET /v1/residents/30000000-0000-4000-8000-000000000001
@@ -74,23 +84,21 @@ Authorization: Bearer <access_token>
 
 ### Response `200 OK`
 
-Single resident object (same shape as §1).
+Resident profile object as above.
 
 | HTTP | Code | Condition |
 | :--- | :--- | :--- |
 | `403` | `permission_denied` | Resident belongs to another Area. |
-| `404` | `not_found` | ID unknown, deleted, or not a resident. |
+| `404` | `not_found` | Unknown, deleted, or not a resident. |
 
 ---
 
-## 3. `POST /v1/resident-qr-codes`
+## 3. `POST /v1/residents`
 
-Generates a new **unassigned** `ResidentID`. No name or address is entered at this step (`OQ-002`). The Leader prints/shares the QR offline; a Resident consumes it through `POST /v1/auth/qr/login`.
-
-### Request
+Creates the `users` account (role `resident`, `active = true`) and its `user_residents` profile with an unassigned `login_qr_id`. No name or address is entered by the Leader here (`OQ-002`).
 
 ```http
-POST /v1/resident-qr-codes
+POST /v1/residents
 Authorization: Bearer <access_token>
 Content-Type: application/json
 ```
@@ -106,9 +114,14 @@ Content-Type: application/json
 ```json
 {
   "data": {
-    "qr_code": "resident:d1000000-0000-4000-8000-000000000009",
+    "id": "a3000000-0000-4000-8000-000000000009",
+    "user_id": "30000000-0000-4000-8000-000000000009",
     "area_id": "a1000000-0000-4000-8000-000000000003",
-    "is_used": false,
+    "login_qr": "resident:d1000000-0000-4000-8000-000000000009",
+    "name": null,
+    "photo_key": null,
+    "address": null,
+    "family_count": 0,
     "created_at": "2026-12-10T09:05:00+07:00"
   }
 }
@@ -116,50 +129,25 @@ Content-Type: application/json
 
 ### Rules & validation
 
-- `area_id` is required and must be the Leader's own Area, else `403 permission_denied`; unknown Area → `404 not_found`.
-- The generated UUID is unique across all QR codes and stored in `resident_qrs`.
-- Each QR can onboard exactly one Resident; after first login it is marked `is_used: true` and no longer returned by §4.
-- This action is not idempotent — each call issues a new QR. Use `Idempotency-Key` for retrying clients.
+- `area_id` is required and must be the Leader's own Area, else `403 permission_denied`; unknown → `404 not_found`.
+- Both `users.id` and `user_residents.id` are generated server-side; `user_id` is never null.
+- `login_qr_id` is a fresh UUID; `login_qr` is shown to the Leader to share offline.
+- The same QR remains bound to this account for all later logins; no QR-pool endpoint is needed.
+- Repeating this call creates a **new** resident; use `Idempotency-Key` for retrying clients.
 
----
+### Errors
 
-## 4. `GET /v1/resident-qr-codes`
-
-Lists QR codes issued for an Area, optionally only the unused ones.
-
-```http
-GET /v1/resident-qr-codes?area_id=a1000000-0000-4000-8000-000000000003&unused=true
-Authorization: Bearer <access_token>
-```
-
-| Query param | Type | Rule |
+| HTTP | Code | Condition |
 | :--- | :--- | :--- |
-| `area_id` | UUID | Required; must be the Leader's own Area. |
-| `unused` | boolean | `true` → only `is_used = false`. Default `false` (all). |
-
-### Response `200 OK`
-
-```json
-{
-  "data": [
-    {
-      "qr_code": "resident:d1000000-0000-4000-8000-000000000008",
-      "area_id": "a1000000-0000-4000-8000-000000000003",
-      "is_used": false,
-      "created_at": "2026-12-09T14:20:00+07:00"
-    }
-  ],
-  "meta": { "page": 1, "per_page": 20, "total": 1, "total_pages": 1 }
-}
-```
+| `400` | `validation_error` | Missing/invalid `area_id`. |
+| `403` | `permission_denied` | Area outside Leader scope. |
+| `404` | `not_found` | Area unknown. |
 
 ---
 
-## 5. `PATCH /v1/residents/{id}`
+## 4. `PATCH /v1/residents/{user_id}`
 
-Edits only the three fields allowed on Leader's `Data Warga` (`OQ-012`): **Nama**, **Jumlah Keluarga**, **Alamat**. No `NIK KK`, `No HP`, or `Jenis Role` in MVP.
-
-### Request
+Edits only `name`, `family_count`, `address`, and `photo_key` (`OQ-012`). No `nik_kk`, `phone`, or role fields in MVP.
 
 ```http
 PATCH /v1/residents/30000000-0000-4000-8000-000000000001
@@ -177,33 +165,34 @@ Content-Type: application/json
 
 ### Response `200 OK`
 
-Updated resident object (same shape as §1).
+Updated resident profile object.
 
 ### Rules & validation
 
-| Field | Type | Required | Rule |
-| :--- | :--- | :---: | :--- |
-| `name` | string \| null | no | Trimmed. |
-| `address` | string \| null | no | Trimmed. |
-| `family_count` | integer \| null | no | If provided, must be `>= 1` → `Jumlah keluarga minimal 1.` |
+| Field | Type | Rule |
+| :--- | :--- | :--- |
+| `name` | string \| null | Trimmed. |
+| `address` | string \| null | Trimmed. |
+| `family_count` | integer \| null | If provided, must be `>= 1`. `0` means "not set". |
+| `photo_key` | string \| null | Object-storage filename with extension. |
 
-- Omitted fields are unchanged; `null` clears the value.
-- Read-only fields (`id`, `role`, `area_id`) are ignored.
-- Hidden fields (`nik_kk`, `phone`) must not be accepted or returned in MVP.
+- Omitted fields unchanged; explicit `null` clears.
+- `id`, `user_id`, `area_id`, `login_qr` are read-only.
+- The Resident can edit the same fields on their own profile via `PATCH /v1/auth/me`.
 
 ### Errors
 
 | HTTP | Code | Condition |
 | :--- | :--- | :--- |
 | `400` | `validation_error` | `family_count < 1`. |
-| `403` | `permission_denied` | Resident outside the Leader's Area. |
+| `403` | `permission_denied` | Resident outside Leader's Area. |
 | `404` | `not_found` | Unknown resident. |
 
 ---
 
-## 6. `DELETE /v1/residents/{id}`
+## 5. `DELETE /v1/residents/{user_id}`
 
-Soft-deletes the resident.
+Soft-deletes the user and profile.
 
 ```http
 DELETE /v1/residents/30000000-0000-4000-8000-000000000001
@@ -214,26 +203,26 @@ Authorization: Bearer <access_token>
 
 | HTTP | Code | Condition |
 | :--- | :--- | :--- |
-| `403` | `permission_denied` | Resident outside the Leader's Area. |
+| `403` | `permission_denied` | Resident outside Leader's Area. |
 | `404` | `not_found` | Unknown resident. |
-| `409` | `conflict` | Resident still referenced by pickup requests, dues, or an active handover — resolve those first. |
+| `409` | `conflict` | Resident still referenced by pickup requests, dues, or handovers. |
 
 ---
 
-## 7. Onboarding sequence (cross-feature)
+## 6. Onboarding sequence
 
 ```mermaid
 sequenceDiagram
     participant L as Leader
     participant API as API
     participant R as Resident
-    L->>API: POST /v1/resident-qr-codes {area_id}
-    API-->>L: 201 {qr_code: "resident:<uuid>"}
+    L->>API: POST /v1/residents {area_id}
+    API-->>L: 201 {user_id, login_qr: "resident:<uuid>"}
     L->>R: share QR offline
     R->>API: POST /v1/auth/qr/login {qr_code, role:"resident"}
     API-->>R: 200 {user.profile_complete:false, access_token}
-    R->>API: PATCH /v1/auth/me {name, address}
+    R->>API: PATCH /v1/auth/me {name, address, family_count}
     API-->>R: 200 {profile_complete:true}
     L->>API: GET /v1/residents?area_id=...
-    API-->>L: 200 resident now listed
+    API-->>L: 200 resident now listed with complete data
 ```

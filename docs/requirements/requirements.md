@@ -4,6 +4,8 @@
 > **Target Platform**: Flutter Modular Monorepo (4 independent mobile apps: Collector, Leader, Resident, Admin)  
 > **MVP Data Mode**: Mock Data via Repository Pattern (architected for future Cloud/REST API integration)  
 > **Primary Sources**: `docs/concept/Laporan_Konsep.pdf` (v2.0, pp. 1–5), Figma exports in `docs/reference/` (`Role_Admin.png`, `Role_Collector.png`, `Role_Leader.png`, `Role_Resident.png`), and **Approved Stakeholder Decisions** (logged in `docs/open-questions.md`).
+>
+> **2026-12-11 revision (approved)**: the data/API contract is now defined by [docs/database/erd.md](../database/erd.md) and [docs/api/README.md](../api/README.md). Key changes: Admin logs in with **email or phone + password** (no username); **Leader logs in with a `leader:` QR issued by Admin**; each role has its own login QR; dues use a cash **token** (`TUN-YYMM-NNN`) shown as a QR and verified by the Leader; dues status is `pending`; pickup status is limited to `submitted`/`scheduled`/`completed`/`rejected`; **`pickup_time` is removed**; Collector completes pickups without a QR and cannot cancel/reject. Where this document still describes the older mock-era flow, the ERD/API contract and `docs/open-questions.md` win.
 
 ---
 
@@ -15,7 +17,7 @@ Siaga Sampah (SMPKL) is a micro-scale public service digitalization system for n
 ### 1.2 Scope
 The system covers:
 - **Role-separated mobile applications** for four actors: Administrator (`admin`), Ketua RT (`leader`), Warga (`resident`), and Petugas (`collector`).
-- **Area & QR-based onboarding**: Admin creates Areas (`AreaID` & `CollectorID` UUID QR codes); Leader scans `AreaID` to sign in and generates `ResidentID` (UUID QR) for offline resident onboarding.
+- **Area & QR-based onboarding**: Admin creates Areas (`AreaID` QR plus `leader:` and `collector:` login QR codes); Leader scans their `leader:` QR to sign in and generates `resident:` login QRs for offline resident onboarding.
 - **Waste collection tracking**: Start/Finish `AreaID` QR scans paired with **live camera photo proof** (gallery disabled) and **estimated volume categorization** (`Small`, `Medium`, `Large`, `Extra Large`).
 - **Additional/event pickup requests**: Resident submits requests (H-1 rule, max 5 requests/day per RT); Leader approves/rejects via a day-grouped standalone menu (Today & Future); Collector views **Today's approved** requests only.
 - **Cash-only sanitation dues (*iuran*) & deposit handover**: Resident pays cash to Leader -> Leader confirms `Lunas` -> Leader hands over cash deposit to Collector (`MENUNGGU_KONFIRMASI` + photo proof) -> Collector confirms `SELESAI_DISETOR`.
@@ -31,10 +33,10 @@ The system covers:
 ### 1.3 Target Users
 | App | Role Code | Indonesian Label | Target User Profile |
 | :--- | :--- | :--- | :--- |
-| `apps/admin` | `ADMIN` | Administrator | Service manager creating Areas, generating `AreaID`/`CollectorID` QRs, and monitoring cross-RT analytics |
-| `apps/leader` | `NEIGHBORHOOD_COMMITTEE` | Ketua RT | Neighborhood head signing in via `AreaID`, generating `ResidentID` QRs, approving pickups, confirming cash dues, and handing over deposits |
-| `apps/resident` | `RESIDENT` | Warga | Household resident signing in via `ResidentID`, completing own Name/Address, submitting H-1 pickup requests, and paying cash dues |
-| `apps/collector` | `GARBAGE_COLLECTOR` | Petugas ("Kang Sampah") | Field collector signing in via `CollectorID`, scanning `AreaID` (`Mulai`/`Selesai`) + live camera photo + Volume enum, viewing Today's pickups, and confirming cash deposits |
+| `apps/admin` | `ADMIN` | Administrator | Service manager creating Areas, generating `AreaID` + `leader:`/`collector:` login QRs, and monitoring cross-RT analytics |
+| `apps/leader` | `NEIGHBORHOOD_COMMITTEE` | Ketua RT | Neighborhood head signing in via `leader:` QR, generating `resident:` QRs, approving pickups, confirming cash dues by token, and handing over deposits |
+| `apps/resident` | `RESIDENT` | Warga | Household resident signing in via `resident:` QR, completing own Name/Address, submitting H-1 pickup requests, and paying cash dues with a token QR |
+| `apps/collector` | `GARBAGE_COLLECTOR` | Petugas ("Kang Sampah") | Field collector signing in via `collector:` QR, scanning `AreaID` (`Mulai`/`Selesai`) + live camera photo + Volume enum, completing Today's pickups, and confirming cash deposits |
 
 ---
 
@@ -67,10 +69,10 @@ The system covers:
 ### 3.1 Authentication & Onboarding (`AUTH`)
 | ID | Requirement | Role(s) |
 | :--- | :--- | :--- |
-| `FR-AUTH-001` | Admin shall authenticate using Username & Password (MVP hardcoded `admin` / `admin`). | Admin |
-| `FR-AUTH-002` | Leader shall authenticate by scanning `AreaID` QR code, automatically binding their session to that Area. | Leader |
-| `FR-AUTH-003` | Collector shall authenticate by scanning `CollectorID` QR code, automatically binding their session to their assigned Area(s). | Collector |
-| `FR-AUTH-004` | Resident shall authenticate by scanning `ResidentID` QR code issued offline by Leader, automatically binding them to that Area. On first login, Resident shall input their Name and Block/Address, which registers them in Leader's Resident List. | Resident |
+| `FR-AUTH-001` | Admin shall authenticate using **email + password or phone + password** (no username; MVP credentials `admin@siaga-sampah.id` / `admin`). | Admin |
+| `FR-AUTH-002` | Leader shall authenticate by scanning the `leader:` login QR issued by Admin (`user_leaders.login_qr_id`), binding their session to that Area. | Leader |
+| `FR-AUTH-003` | Collector shall authenticate by scanning the `collector:` login QR issued by Admin (`user_collectors.login_qr_id`), binding their session to their Area. | Collector |
+| `FR-AUTH-004` | Resident shall authenticate by scanning the `resident:` login QR issued offline by Leader (`user_residents.login_qr_id`). On first login, Resident completes Name and Address, which appear in Leader's Resident List. | Resident |
 | `FR-AUTH-005` | All 4 apps shall provide a simple `Profil` screen displaying Role label, Name (editable for Leader/Collector/Resident), Area info, and Logout action. | All |
 
 ### 3.2 Administrator Features (`ADMIN`)
@@ -78,7 +80,7 @@ The system covers:
 | :--- | :--- |
 | `FR-ADMIN-001` | Display KPI summary (`Jumlah RT`, `Ketua RT Aktif`, `Total Warga`) and searchable Area list. |
 | `FR-ADMIN-002` | Create/Edit/Delete **Area** with fields: `RT No`, `RW No`, `Kelurahan` (Sub-District), `Kecamatan` (District), and `City` (no Leader/Collector name required). *The Ketua RT fields shown in the Figma design are intentionally excluded (see `OQ-002`).* |
-| `FR-ADMIN-003` | Upon saving an Area, automatically generate UUID-based **`AreaID`** QR code and **`CollectorID`** QR code (1 in MVP; data model supports multiple collectors). Allow viewing/regenerating QRs. |
+| `FR-ADMIN-003` | Upon saving an Area, automatically generate UUID-based **`AreaID`** QR plus **`leader:`** and **`collector:`** login QRs (1 collector in MVP). Allow viewing/regenerating the Area QR. |
 | `FR-ADMIN-004` | View cross-RT `Operasional` analytics (collection counts, estimated volume summary, per-RT performance) and `Setoran RT` cash recapitulation. |
 
 ### 3.3 Ketua RT / Leader Features (`LEADER`)
@@ -94,7 +96,7 @@ The system covers:
 ### 3.4 Warga / Resident Features (`RESIDENT`)
 | ID | Requirement |
 | :--- | :--- |
-| `FR-RESIDENT-001` | Display Dashboard KPIs (`Total pengajuan`, `Dalam proses`, `Selesai`), approval notification banner, active request stepper (`Diajukan -> Ditinjau -> Terjadwal -> Selesai`), and `Buat pengajuan baru` CTA. |
+| `FR-RESIDENT-001` | Display Dashboard KPIs (`Total pengajuan`, `Dalam proses`, `Selesai`), approval notification banner, active request stepper (`Diajukan (`submitted`) -> Terjadwal (`scheduled`) -> Selesai (`completed`)`; `Ditolak` maps to `rejected`), and `Buat pengajuan baru` CTA. |
 | `FR-RESIDENT-002` | Submit additional/event pickup request (`Pengajuan`) with **H-1 minimum date** validation (cannot select today/past) and **5 requests/day per RT quota** check (reject/disable when daily quota is full). |
 | `FR-RESIDENT-003` | View monthly sanitation dues (`Pembayaran`) with **Cash (`Tunai`) only** (`Transfer Bank` shown but disabled for MVP) and 3-step cash payment instructions. |
 | `FR-RESIDENT-004` | View `History Pembayaran` (cash transactions) with year filter and `Detail Pembayaran` (`Download Struk Pembayaran`). |
@@ -107,7 +109,7 @@ The system covers:
 | `FR-COLLECTOR-003` | Perform **`02 Selesai`** task validation: scan `AreaID` QR + capture **live camera photo** of clean site (`Foto Hasil Angkut`, gallery disabled) + select **Estimated Volume Enum** (`Small` = 120 L, `Medium` = 320 L, `Large` = 450 L, `Extra Large` = 800 L) -> status `Selesai`. |
 | `FR-COLLECTOR-004` | View pending **Cash Deposit Handover** (`MENUNGGU_KONFIRMASI`) from Leader (nominal + photo proof) and tap simple **Confirm (`Konfirmasi Setoran`)** -> locks status to `SELESAI_DISETOR`. |
 | `FR-COLLECTOR-005` | View Collector `Analytic` (`Iuran Bulanan`, `Pengambilan` summary & period filters). |
-| `FR-COLLECTOR-006` | View the `Task` tab: today's assigned/approved pickup tasks with detail and cancellation (cancellation requires a reason). |
+| `FR-COLLECTOR-006` | View the `Task` tab: today's assigned/approved (`scheduled`) pickup tasks with detail; mark a task `completed` directly (no QR, no time field). Cancellation by Collector is removed from MVP. |
 
 ---
 
@@ -137,14 +139,14 @@ sequenceDiagram
     actor Collector as Petugas
     actor Resident as Warga
 
-    Admin->>Admin: Login (admin/admin) & Create Area (RT/RW/Kel/Kec/City)
-    Admin-->>Leader: Issue AreaID (UUID QR)
-    Admin-->>Collector: Issue CollectorID (UUID QR)
-    Leader->>Leader: Scan AreaID to Sign-In & Set Name
+    Admin->>Admin: Login (email/phone + password) & Create Area
+    Admin-->>Leader: Issue AreaID QR + leader: login QR
+    Admin-->>Collector: Issue collector: login QR
+    Leader->>Leader: Scan leader: QR to Sign-In & Set Name
     Leader->>Leader: Place AreaID at RT Operational Point
-    Collector->>Collector: Scan CollectorID to Sign-In & Set Name
-    Leader-->>Resident: Generate & share unassigned ResidentID (UUID QR)
-    Resident->>Resident: Scan ResidentID to Sign-In -> Input Name & Address
+    Collector->>Collector: Scan collector: QR to Sign-In & Set Name
+    Leader-->>Resident: Generate account + share resident: login QR
+    Resident->>Resident: Scan resident: QR -> Input Name & Address
     Resident-->>Leader: Auto-appears in Leader's Data Warga list
 ```
 
@@ -180,12 +182,15 @@ sequenceDiagram
     actor Resident as Warga
     actor Leader as Ketua RT
     actor Collector as Petugas
+    participant API as Backend API
 
-    Resident->>Leader: Select Tunai & hand over cash
-    Leader->>Resident: Konfirmasi Lunas (or Tolak)
+    Resident->>API: POST /dues-payments -> pending + token TUN-YYMM-NNN
+    Resident-->>Leader: Show token QR + hand over cash
+    Leader->>API: GET /dues-payments/by-token?token=...
+    Leader->>API: POST /dues-payments/{id}/confirm -> paid
     Note over Leader,Collector: End of Period Cash Handover
-    Leader->>Collector: Input Nominal + Photo Proof (MENUNGGU_KONFIRMASI)
-    Collector->>Leader: Tap Konfirmasi Setoran (SELESAI_DISETOR)
+    Leader->>Collector: Input Amount + Photo Proof (waiting_confirmation)
+    Collector->>Leader: Tap Konfirmasi Setoran (confirmed)
 ```
 
 ---

@@ -15,9 +15,9 @@ The system consists of **four independent Flutter applications** sharing core ut
 - [DESIGN.md](DESIGN.md) — Adapted UI/UX design system & Figma-derived theme tokens
 - [Requirements Specification](docs/requirements/requirements.md) — Functional/non-functional requirements, workflows, and screen inventory
 - [Architecture Specification](docs/architecture/architecture.md) — Monorepo boundaries, Riverpod, `go_router`, Repository Pattern, and Mock-to-API migration
-- [Database ERD](docs/database/erd.md) — PostgreSQL schema (tables, keys, relationships, indexes) for the future backend
-- [API Contract](docs/api/README.md) — REST/JSON endpoint contracts, Bearer auth, validation, and examples for each feature
-- [Open Questions & Conflicts](docs/open-questions.md) — Unresolved conflicts between `Laporan_Konsep.pdf` and the Figma exports
+- [Database ERD](docs/database/erd.md) — PostgreSQL schema (tables, keys, relationships, indexes) for the future backend — **authoritative data model (revised 2026-12-11)**
+- [API Contract](docs/api/README.md) — REST/JSON endpoint contracts, Bearer auth, validation, examples, and per-role flows — **authoritative HTTP contract (revised 2026-12-11)**
+- [Open Questions & Conflicts](docs/open-questions.md) — Unresolved conflicts between `Laporan_Konsep.pdf` and the Figma exports, plus approved revisions `OQ-015`–`OQ-022`
 
 ---
 
