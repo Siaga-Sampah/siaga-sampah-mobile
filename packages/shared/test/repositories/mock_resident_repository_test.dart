@@ -29,17 +29,22 @@ void main() {
       expect(await residents.getResidentById(admin.id), isNull);
     });
 
-    test('generates unassigned ResidentID QR codes', () async {
+    test('creates a resident with a login QR', () async {
       final area = data.areas[2];
-      final before = await residents.getUnassignedResidentQrCodes(area.id);
+      final before = await residents.getResidents(area.id);
 
-      final qr = await residents.generateResidentQr(area.id);
-      final after = await residents.getUnassignedResidentQrCodes(area.id);
+      final created = await residents.createResident(area.id);
+      final after = await residents.getResidents(area.id);
 
-      expect(Uuid.isValid(qr), isTrue);
-      expect(after, contains(qr));
+      expect(Uuid.isValid(created.id), isTrue);
+      expect(Uuid.isValid(created.profileId!), isTrue);
+      expect(Uuid.isValid(created.loginQrId!), isTrue);
+      expect(created.role, Role.resident);
+      expect(created.areaId, area.id);
+      expect(created.name, isNull);
+      expect(created.address, isNull);
       expect(after.length, before.length + 1);
-      expect(data.unassignedResidentQrCodes[qr], area.id);
+      expect(data.findUserByLoginQr(created.loginQrId!, Role.resident), created);
     });
 
     test('updates and deletes a resident', () async {
@@ -48,7 +53,7 @@ void main() {
       final updated = await residents.updateResident(
         id: resident.id,
         name: 'Agus Baru',
-        blockAddress: 'Blok D1 No. 01',
+        address: 'Blok D1 No. 01',
         familyCount: 6,
       );
       expect(updated.name, 'Agus Baru');

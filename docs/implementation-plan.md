@@ -119,7 +119,7 @@ inside `design_system`; `melos run test` for the package passes.
 
 ### 5.1 Domain models (immutable)
 
-> Backend target shapes are in [docs/database/erd.md](database/erd.md); wire contracts in [docs/api/README.md](api/README.md). The MVP Dart models may keep camelCase mock-era fields until the DTO layer is implemented, but the items below must be reconciled before API migration.
+> Backend target shapes are in [docs/database/erd.md](database/erd.md); wire contracts in [docs/api/README.md](api/README.md). The Dart models and mock repositories in `packages/shared` have already been aligned with these names; the remaining API migration work is the DTO/HTTP layer (snake_case JSON ↔ camelCase Dart).
 - [ ] `Area` → `id`, `areaQrId`, `rtNo`, `rwNo`, `subDistrict`, `district`, `city`, `active`.
 - [ ] `UserProfile` → `users` + role profile: `id`, `role`, `email?`, `phone?`, `password` (hash), `active`, profile `id`, `userId`, `name?`, `photoKey?`, `areaId?`, `loginQrId?`, `address?`, `familyCount`.
 - [ ] `PickupRequest` → `id`, `areaId`, `userId`, `userName`, `userAddress`, `eventType`, `pickupDate`, `status` (`submitted`/`scheduled`/`completed`/`rejected`), `reviewedBy?`, `reviewedAt?`, `rejectionReason?`, `completedBy?`, `completedAt?`, `notes?`. **Remove `pickupTime` and `reviewed`.**

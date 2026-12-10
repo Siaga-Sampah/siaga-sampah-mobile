@@ -6,7 +6,7 @@ import '../repositories/cash_handover_repository.dart';
 import 'mock_behavior_config.dart';
 import 'mock_data_source.dart';
 
-/// Seeded Leader -> Collector cash handover workflow.
+/// Seeded Leader (giver) -> Collector (recipient) cash handover workflow.
 final class MockCashHandoverRepository implements CashHandoverRepository {
   MockCashHandoverRepository(this._dataSource, this._config);
 
@@ -39,43 +39,43 @@ final class MockCashHandoverRepository implements CashHandoverRepository {
   @override
   Future<CashHandover> submitHandover({
     required String areaId,
-    required String leaderId,
-    required String collectorId,
-    required int nominal,
-    required String proofPhotoPath,
+    required String giverId,
+    required String recipientId,
+    required int amount,
+    required String proofPhotoKey,
   }) async {
     await _config.simulate();
-    if (nominal <= 0) {
+    if (amount <= 0) {
       throw const ValidationException(
         'Nominal harus lebih dari 0.',
-        fieldErrors: {'nominal': 'Nominal harus lebih dari 0.'},
+        fieldErrors: {'amount': 'Nominal harus lebih dari 0.'},
       );
     }
-    if (proofPhotoPath.trim().isEmpty) {
+    if (proofPhotoKey.trim().isEmpty) {
       throw const ValidationException(
         'Foto bukti wajib dilampirkan.',
-        fieldErrors: {'proofPhotoPath': 'Foto bukti wajib dilampirkan.'},
+        fieldErrors: {'proofPhotoKey': 'Foto bukti wajib dilampirkan.'},
       );
     }
     if (_dataSource.findAreaById(areaId) == null) {
       throw const NotFoundException('Area tidak ditemukan.');
     }
-    final leader = _dataSource.findUserById(leaderId);
-    if (leader == null || leader.role != Role.leader) {
+    final giver = _dataSource.findUserById(giverId);
+    if (giver == null || giver.role != Role.leader) {
       throw const NotFoundException('Akun Ketua RT tidak ditemukan.');
     }
-    final collector = _dataSource.findUserById(collectorId);
-    if (collector == null || collector.role != Role.collector) {
+    final recipient = _dataSource.findUserById(recipientId);
+    if (recipient == null || recipient.role != Role.collector) {
       throw const NotFoundException('Akun Petugas tidak ditemukan.');
     }
 
     final handover = CashHandover(
       id: Uuid.v4(),
       areaId: areaId,
-      leaderId: leaderId,
-      collectorId: collectorId,
-      nominal: nominal,
-      proofPhotoPath: proofPhotoPath,
+      giverId: giverId,
+      recipientId: recipientId,
+      amount: amount,
+      proofPhotoKey: proofPhotoKey,
       status: HandoverStatus.waitingConfirmation,
       submittedAt: _dataSource.now,
     );

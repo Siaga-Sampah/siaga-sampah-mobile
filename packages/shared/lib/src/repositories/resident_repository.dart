@@ -6,16 +6,16 @@ abstract interface class ResidentRepository {
 
   Future<UserProfile?> getResidentById(String id);
 
-  /// Creates a new unassigned `ResidentID` UUID QR for [areaId].
-  Future<String> generateResidentQr(String areaId);
-
-  Future<List<String>> getUnassignedResidentQrCodes(String areaId);
+  /// Creates the account + resident profile, returning it with a newly issued
+  /// `resident:` login QR UUID. The Leader shares that QR offline.
+  Future<UserProfile> createResident(String areaId);
 
   Future<UserProfile> updateResident({
     required String id,
     String? name,
-    String? blockAddress,
+    String? address,
     int? familyCount,
+    String? photoKey,
   });
 
   Future<void> deleteResident(String id);

@@ -13,7 +13,6 @@ enum Role {
 /// Lifecycle of an additional/event pickup request.
 enum PickupStatus {
   submitted('submitted'),
-  reviewed('reviewed'),
   scheduled('scheduled'),
   completed('completed'),
   rejected('rejected');
@@ -28,7 +27,7 @@ enum PickupStatus {
 /// Lifecycle of a sanitation dues payment.
 enum PaymentStatus {
   unpaid('unpaid'),
-  pendingConfirmation('pendingConfirmation'),
+  pending('pending'),
   paid('paid'),
   rejected('rejected');
 

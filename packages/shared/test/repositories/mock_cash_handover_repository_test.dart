@@ -22,7 +22,7 @@ void main() {
 
       final pending = await handovers.getPendingForCollector(area.id);
       expect(pending?.status, HandoverStatus.waitingConfirmation);
-      expect(pending?.nominal, 650000);
+      expect(pending?.amount, 650000);
     });
 
     test('submits and confirms a handover', () async {
@@ -32,10 +32,10 @@ void main() {
 
       final submitted = await handovers.submitHandover(
         areaId: area.id,
-        leaderId: leader.id,
-        collectorId: collector.id,
-        nominal: 125000,
-        proofPhotoPath: 'mock/proof.jpg',
+        giverId: leader.id,
+        recipientId: collector.id,
+        amount: 125000,
+        proofPhotoKey: 'mock/proof.jpg',
       );
       expect(submitted.status, HandoverStatus.waitingConfirmation);
 
@@ -49,7 +49,7 @@ void main() {
       );
     });
 
-    test('validates nominal and proof photo', () async {
+    test('validates amount and proof photo', () async {
       final area = data.areas[2];
       final leader = data.findUserByRole(Role.leader, areaId: area.id)!;
       final collector = data.findUserByRole(Role.collector, areaId: area.id)!;
@@ -57,20 +57,20 @@ void main() {
       expect(
         () => handovers.submitHandover(
           areaId: area.id,
-          leaderId: leader.id,
-          collectorId: collector.id,
-          nominal: 0,
-          proofPhotoPath: 'mock/proof.jpg',
+          giverId: leader.id,
+          recipientId: collector.id,
+          amount: 0,
+          proofPhotoKey: 'mock/proof.jpg',
         ),
         throwsA(isA<ValidationException>()),
       );
       expect(
         () => handovers.submitHandover(
           areaId: area.id,
-          leaderId: leader.id,
-          collectorId: collector.id,
-          nominal: 1000,
-          proofPhotoPath: ' ',
+          giverId: leader.id,
+          recipientId: collector.id,
+          amount: 1000,
+          proofPhotoKey: ' ',
         ),
         throwsA(isA<ValidationException>()),
       );

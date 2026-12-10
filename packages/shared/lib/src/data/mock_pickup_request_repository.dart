@@ -33,11 +33,11 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
   }
 
   @override
-  Future<List<PickupRequest>> getForResident(String residentId) async {
+  Future<List<PickupRequest>> getForResident(String userId) async {
     await _config.simulate();
     final requests =
         _dataSource.pickupRequests
-            .where((request) => request.residentId == residentId)
+            .where((request) => request.userId == userId)
             .toList()
           ..sort((a, b) => b.pickupDate.compareTo(a.pickupDate));
     return List.unmodifiable(requests);
@@ -56,7 +56,7 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
                   _isSameDate(request.pickupDate, today),
             )
             .toList()
-          ..sort((a, b) => a.pickupTime.compareTo(b.pickupTime));
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return List.unmodifiable(requests);
   }
 
@@ -68,14 +68,13 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
 
   @override
   Future<PickupRequest> submitRequest({
-    required String residentId,
+    required String userId,
     required String eventType,
     required DateTime pickupDate,
-    required String pickupTime,
     String? notes,
   }) async {
     await _config.simulate();
-    final resident = _dataSource.findUserById(residentId);
+    final resident = _dataSource.findUserById(userId);
     if (resident == null || resident.role != Role.resident) {
       throw const NotFoundException('Data warga tidak ditemukan.');
     }
@@ -87,14 +86,8 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
     if (eventType.trim().isEmpty) {
       errors['eventType'] = 'Jenis acara wajib diisi.';
     }
-    if (pickupTime.trim().isEmpty) {
-      errors['pickupTime'] = 'Waktu pengambilan wajib diisi.';
-    }
     if (errors.isNotEmpty) {
-      throw ValidationException(
-        'Lengkapi data pengajuan.',
-        fieldErrors: errors,
-      );
+      throw ValidationException('Lengkapi data pengajuan.', fieldErrors: errors);
     }
 
     PickupPolicy.validateSubmission(
@@ -106,12 +99,11 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
     final request = PickupRequest(
       id: Uuid.v4(),
       areaId: areaId,
-      residentId: resident.id,
-      residentName: resident.displayName,
-      address: resident.blockAddress ?? '-',
+      userId: resident.id,
+      userName: resident.displayName,
+      userAddress: resident.address ?? '-',
       eventType: eventType.trim(),
       pickupDate: DateTime(pickupDate.year, pickupDate.month, pickupDate.day),
-      pickupTime: pickupTime.trim(),
       notes: (notes?.trim().isEmpty ?? true) ? null : notes!.trim(),
       status: PickupStatus.submitted,
       createdAt: _dataSource.now,
@@ -124,12 +116,13 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
   Future<PickupRequest> approve(String id) async {
     await _config.simulate();
     final request = _find(id);
-    if (request.status != PickupStatus.submitted &&
-        request.status != PickupStatus.reviewed) {
+    if (request.status != PickupStatus.submitted) {
       throw const ConflictException('Pengajuan tidak dapat diterima.');
     }
+    final reviewerId = _actorId(Role.leader, request.areaId);
     final updated = request.copyWith(
       status: PickupStatus.scheduled,
+      reviewedBy: reviewerId,
       reviewedAt: _dataSource.now,
     );
     _replace(request, updated);
@@ -143,8 +136,10 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
     if (request.status == PickupStatus.completed) {
       throw const ConflictException('Pengajuan sudah selesai.');
     }
+    final reviewerId = _actorId(Role.leader, request.areaId);
     final updated = request.copyWith(
       status: PickupStatus.rejected,
+      reviewedBy: reviewerId,
       reviewedAt: _dataSource.now,
       rejectionReason: (reason?.trim().isEmpty ?? true) ? null : reason!.trim(),
     );
@@ -153,26 +148,17 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
   }
 
   @override
-  Future<PickupRequest> cancelByCollector(
-    String id, {
-    required String reason,
-  }) async {
+  Future<PickupRequest> complete(String id) async {
     await _config.simulate();
     final request = _find(id);
     if (request.status != PickupStatus.scheduled) {
-      throw const ConflictException(
-        'Hanya tugas terjadwal yang dapat dibatalkan.',
-      );
+      throw const ConflictException('Hanya tugas terjadwal yang dapat diselesaikan.');
     }
-    if (reason.trim().isEmpty) {
-      throw const ValidationException(
-        'Alasan pembatalan wajib diisi.',
-        fieldErrors: {'reason': 'Alasan pembatalan wajib diisi.'},
-      );
-    }
+    final collectorId = _actorId(Role.collector, request.areaId);
     final updated = request.copyWith(
-      status: PickupStatus.rejected,
-      rejectionReason: reason.trim(),
+      status: PickupStatus.completed,
+      completedBy: collectorId,
+      completedAt: _dataSource.now,
     );
     _replace(request, updated);
     return updated;
@@ -181,6 +167,12 @@ final class MockPickupRequestRepository implements PickupRequestRepository {
   DateTime get _today {
     final now = _dataSource.now;
     return DateTime(now.year, now.month, now.day);
+  }
+
+  String? _actorId(Role role, String? areaId) {
+    final current = _dataSource.currentUser;
+    if (current != null && current.role == role) return current.id;
+    return _dataSource.findUserByRole(role, areaId: areaId)?.id;
   }
 
   int _countForDate(String areaId, DateTime date) {

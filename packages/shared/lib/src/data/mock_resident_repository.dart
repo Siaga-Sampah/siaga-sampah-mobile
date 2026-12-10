@@ -27,32 +27,31 @@ final class MockResidentRepository implements ResidentRepository {
   }
 
   @override
-  Future<String> generateResidentQr(String areaId) async {
+  Future<UserProfile> createResident(String areaId) async {
     await _config.simulate();
     if (_dataSource.findAreaById(areaId) == null) {
       throw const NotFoundException('Area tidak ditemukan.');
     }
-    final qr = Uuid.v4();
-    _dataSource.unassignedResidentQrCodes[qr] = areaId;
-    return qr;
-  }
-
-  @override
-  Future<List<String>> getUnassignedResidentQrCodes(String areaId) async {
-    await _config.simulate();
-    return List.unmodifiable(
-      _dataSource.unassignedResidentQrCodes.entries
-          .where((entry) => entry.value == areaId)
-          .map((entry) => entry.key),
+    final resident = UserProfile(
+      id: Uuid.v4(),
+      role: Role.resident,
+      active: true,
+      profileId: Uuid.v4(),
+      areaId: areaId,
+      loginQrId: Uuid.v4(),
+      familyCount: 0,
     );
+    _dataSource.users.add(resident);
+    return resident;
   }
 
   @override
   Future<UserProfile> updateResident({
     required String id,
     String? name,
-    String? blockAddress,
+    String? address,
     int? familyCount,
+    String? photoKey,
   }) async {
     await _config.simulate();
     final resident = _dataSource.findUserById(id);
@@ -67,10 +66,14 @@ final class MockResidentRepository implements ResidentRepository {
     }
     final updated = resident.copyWith(
       name: name?.trim(),
-      blockAddress: blockAddress?.trim(),
+      address: address?.trim(),
       familyCount: familyCount,
+      photoKey: photoKey,
     );
     _dataSource.users[_dataSource.users.indexOf(resident)] = updated;
+    if (_dataSource.currentUser?.id == id) {
+      _dataSource.currentUser = updated;
+    }
     return updated;
   }
 

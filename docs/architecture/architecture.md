@@ -126,7 +126,7 @@ flowchart TB
 
 ## 3. Core Domain Models (`packages/shared`)
 
-> **MVP note**: the Dart models below still describe the seeded mock layer. The **backend contract** is defined by [docs/database/erd.md](../database/erd.md) and [docs/api/README.md](../api/README.md). During API migration the DTO layer maps snake_case JSON to these camelCase models. Fields explicitly removed from the backend contract (`pickupTime`, `reviewed` status, `username`, `resident_qrs`) must be removed from the Dart layer as part of that migration; enum wire values change (`pendingConfirmation` → `pending`, `inProgress` → `in_progress`, `extraLarge` → `extra_large`, `waitingConfirmation` → `waiting_confirmation`).
+> **Contract note**: the Dart models in `packages/shared` have been aligned with the **backend contract** defined by [docs/database/erd.md](../database/erd.md) and [docs/api/README.md](../api/README.md). `pickupTime`, the `reviewed` status, `username`, and the `resident_qrs` pool are gone; enum wire values are snake_case on the API (`pending`, `in_progress`, `extra_large`, `waiting_confirmation`) and mapped by a future DTO layer.
 
 Target backend entities (see ERD §2 for the authoritative schema):
 - **`Area`** → `areas`: `id`, `areaQrId`, `rtNo`, `rwNo`, `subDistrict`, `district`, `city`, `active`.

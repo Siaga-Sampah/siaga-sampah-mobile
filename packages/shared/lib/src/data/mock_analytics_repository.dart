@@ -70,7 +70,7 @@ final class MockAnalyticsRepository implements AnalyticsRepository {
       (sum, payment) => sum + payment.amount,
     );
     final paidHouseholds = paidPayments
-        .map((payment) => payment.residentId)
+        .map((payment) => payment.userId)
         .toSet()
         .length;
     final residentCount = residents.length;
@@ -80,7 +80,7 @@ final class MockAnalyticsRepository implements AnalyticsRepository {
 
     final scans = _scansFor(period, areaId);
     final extras = _extraPickupsFor(period, areaId);
-    final volumeM3 = _volumeOf(scans);
+    final totalVolume = _volumeOf(scans);
 
     final handovers = _dataSource.cashHandovers.where(
       (handover) =>
@@ -90,7 +90,7 @@ final class MockAnalyticsRepository implements AnalyticsRepository {
     );
     final depositTotal = handovers.fold<int>(
       0,
-      (sum, handover) => sum + handover.nominal,
+      (sum, handover) => sum + handover.amount,
     );
 
     final trend = [
@@ -98,10 +98,10 @@ final class MockAnalyticsRepository implements AnalyticsRepository {
         _trendPoint(period.previous(offset), areaId),
     ];
     final nonZeroVolumes = trend
-        .where((point) => point.volumeM3 > 0)
-        .map((point) => point.volumeM3)
+        .where((point) => point.volume > 0)
+        .map((point) => point.volume)
         .toList();
-    final predictedVolumeM3 = nonZeroVolumes.isEmpty
+    final predictedVolume = nonZeroVolumes.isEmpty
         ? null
         : nonZeroVolumes.reduce((a, b) => a + b) / nonZeroVolumes.length;
 
@@ -114,12 +114,12 @@ final class MockAnalyticsRepository implements AnalyticsRepository {
       duesTarget: residentCount * MockDataSource.monthlyDuesAmount,
       routinePickups: scans.length,
       extraPickups: extras.length,
-      volumeM3: volumeM3,
-      organicM3: _categoryVolume(scans, WasteCategory.organic),
-      inorganicM3: _categoryVolume(scans, WasteCategory.inorganic),
-      mixedM3: _categoryVolume(scans, WasteCategory.mixed),
+      totalVolume: totalVolume,
+      organicVolume: _categoryVolume(scans, WasteCategory.organic),
+      inorganicVolume: _categoryVolume(scans, WasteCategory.inorganic),
+      mixedVolume: _categoryVolume(scans, WasteCategory.mixed),
       depositTotal: depositTotal,
-      predictedVolumeM3: predictedVolumeM3,
+      predictedVolume: predictedVolume,
       trend: List.unmodifiable(trend),
       areaBreakdown: List.unmodifiable(
         includeAreas
@@ -144,7 +144,7 @@ final class MockAnalyticsRepository implements AnalyticsRepository {
     return MonthlyTrendPoint(
       period: period,
       pickupCount: scans.length + extras.length,
-      volumeM3: _volumeOf(scans),
+      volume: _volumeOf(scans),
       duesCollected: dues,
     );
   }
@@ -164,11 +164,11 @@ final class MockAnalyticsRepository implements AnalyticsRepository {
       areaId: area.id,
       rtLabel: area.rtLabel,
       residentCount: residents.length,
-      paidHouseholds: paid.map((payment) => payment.residentId).toSet().length,
+      paidHouseholds: paid.map((payment) => payment.userId).toSet().length,
       duesCollected: paid.fold<int>(0, (sum, payment) => sum + payment.amount),
       duesTarget: residents.length * MockDataSource.monthlyDuesAmount,
       pickupCount: scans.length + extras.length,
-      volumeM3: _volumeOf(scans),
+      volume: _volumeOf(scans),
     );
   }
 

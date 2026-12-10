@@ -51,7 +51,7 @@ Accept: application/json
 | Concern | Rule |
 | :--- | :--- |
 | JSON keys | **snake_case** in both request and response bodies (`rt_no`, `area_id`, `resident_name`, `photo_key`, `is` → `active`). |
-| Dart mapping | DTO layer maps snake_case JSON to camelCase Dart models (`rt_no` → `rtNo`, `area_qr_id` → `areaQrId`, `address` → `blockAddress`, etc.). |
+| Dart mapping | The shared Dart models now use the same semantic names (`rtNo`, `areaId`, `address`, `userId`, `giverId`, `startPhotoKey`, `totalVolume`, etc.); the future DTO layer only converts snake_case JSON keys to camelCase (`rt_no` → `rtNo`, `area_qr_id` → `areaQrId`). |
 | Enum values | **snake_case** (`in_progress`, `pending`, `extra_large`, `waiting_confirmation`). Dart `wireValue`s are converted at the boundary. |
 | DB columns | snake_case and internal (see `docs/database/erd.md`); never exposed directly. |
 | Identifiers | UUID v4 strings. QR payloads are `<type>:<uuid>` with type `area`, `collector`, `leader`, or `resident`. Dues token QRs carry the raw token string `TUN-YYMM-NNN`. |

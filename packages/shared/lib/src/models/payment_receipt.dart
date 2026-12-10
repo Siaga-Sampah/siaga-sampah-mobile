@@ -4,7 +4,7 @@ import 'enums.dart';
 final class PaymentReceipt {
   const PaymentReceipt({
     required this.transactionId,
-    required this.residentName,
+    required this.userName,
     required this.periodLabel,
     required this.amount,
     required this.method,
@@ -12,7 +12,7 @@ final class PaymentReceipt {
   });
 
   final String transactionId;
-  final String residentName;
+  final String userName;
   final String periodLabel;
   final int amount;
   final PaymentMethod method;
@@ -22,7 +22,7 @@ final class PaymentReceipt {
   bool operator ==(Object other) =>
       other is PaymentReceipt &&
       other.transactionId == transactionId &&
-      other.residentName == residentName &&
+      other.userName == userName &&
       other.periodLabel == periodLabel &&
       other.amount == amount &&
       other.method == method &&
@@ -31,7 +31,7 @@ final class PaymentReceipt {
   @override
   int get hashCode => Object.hash(
     transactionId,
-    residentName,
+    userName,
     periodLabel,
     amount,
     method,

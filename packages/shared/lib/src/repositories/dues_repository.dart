@@ -11,16 +11,17 @@ abstract interface class DuesRepository {
     PaymentStatus? status,
   });
 
-  Future<List<DuesPayment>> getForResident(String residentId);
+  Future<List<DuesPayment>> getForResident(String userId);
 
-  Future<List<DuesPayment>> getPendingConfirmations(String areaId);
+  Future<List<DuesPayment>> getPending(String areaId);
 
+  /// Resolves a cash token (`TUN-YYMM-NNN`) shown by the Resident.
   Future<DuesPayment?> getByToken(String token);
 
   /// Creates or updates the resident's payment for [period] and moves it to
-  /// `pendingConfirmation` with a unique cash token.
+  /// `pending` with a unique cash token.
   Future<DuesPayment> submitCashPayment({
-    required String residentId,
+    required String userId,
     required MonthYear period,
     required int amount,
   });

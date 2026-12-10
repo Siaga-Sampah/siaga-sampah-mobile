@@ -1,6 +1,6 @@
 import '../models/cash_handover.dart';
 
-/// Cash deposit handover from Leader to Collector.
+/// Cash deposit handover from Leader (giver) to Collector (recipient).
 abstract interface class CashHandoverRepository {
   Future<List<CashHandover>> getByArea(String areaId);
 
@@ -8,10 +8,10 @@ abstract interface class CashHandoverRepository {
 
   Future<CashHandover> submitHandover({
     required String areaId,
-    required String leaderId,
-    required String collectorId,
-    required int nominal,
-    required String proofPhotoPath,
+    required String giverId,
+    required String recipientId,
+    required int amount,
+    required String proofPhotoKey,
   });
 
   Future<CashHandover> confirmHandover(String id);

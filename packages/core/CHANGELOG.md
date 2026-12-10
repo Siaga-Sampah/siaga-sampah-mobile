@@ -1,3 +1,8 @@
+## Unreleased
+
+### Added
+- `QrPayloadType.leader` for the `leader:<uuid>` login QR issued by Admin.
+
 ## 1.0.0
 
 ### Added

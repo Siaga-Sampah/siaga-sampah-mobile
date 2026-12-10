@@ -1,3 +1,16 @@
+## Unreleased
+
+### Changed
+- Aligned the domain layer with the revised ERD/API contract (`docs/database/erd.md`, `docs/api/README.md`):
+  - `UserProfile` now carries account fields (`email`, `phone`, `password`, `active`) and flattened role-profile fields (`profileId`, `areaId`, `loginQrId`, `name`, `photoKey`, `address`, `familyCount`); `blockAddress` → `address`.
+  - Admin login uses an `identifier` (email or phone) instead of `username`; Leader signs in with a `leader:` QR.
+  - `PickupStatus` reduced to `submitted`, `scheduled`, `completed`, `rejected`; `pickupTime` removed; `residentId/residentName/address` → `userId/userName/userAddress`; added `completedBy`/`completedAt` and `complete()`.
+  - `CollectionScan` photo fields → `startPhotoKey` / `completionPhotoKey`.
+  - `PaymentStatus.pendingConfirmation` → `pending`; `DuesPayment` uses `userId`/`userName`; handover fields → `giverId`/`recipientId`, `amount`, `proofPhotoKey`.
+  - Analytics volume fields renamed to `totalVolume`, `organicVolume`, `inorganicVolume`, `mixedVolume`, `predictedVolume`, and `volume` on trend/area rows.
+- `ResidentRepository.generateResidentQr`/`getUnassignedResidentQrCodes` replaced by `createResident(areaId)`, which creates the account and profile together with a login QR.
+- `DuesRepository.getPendingConfirmations` → `getPending`.
+
 ## 0.0.1
 
 ### Added

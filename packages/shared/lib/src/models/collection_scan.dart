@@ -1,16 +1,16 @@
 import 'enums.dart';
 
-/// A collector's start/finish scan with live photo proof and volume estimate.
+/// A collector's start/finish routine scan with live photo proof and volume.
 final class CollectionScan {
   const CollectionScan({
     required this.id,
     required this.areaId,
-    required this.collectorId,
+    required this.userId,
     required this.startedAt,
-    required this.arrivalPhotoPath,
+    required this.startPhotoKey,
     required this.status,
     this.completedAt,
-    this.completionPhotoPath,
+    this.completionPhotoKey,
     this.estimatedVolume,
     this.volumeLiters,
     this.dominantCategory,
@@ -18,16 +18,16 @@ final class CollectionScan {
 
   final String id;
   final String areaId;
-  final String collectorId;
+  final String userId;
   final DateTime startedAt;
 
-  /// Live camera photo path (gallery disabled).
-  final String arrivalPhotoPath;
+  /// Live camera photo filename (gallery disabled).
+  final String startPhotoKey;
 
   final DateTime? completedAt;
 
-  /// Live camera photo path (gallery disabled).
-  final String? completionPhotoPath;
+  /// Live camera photo filename, set only at `02 Selesai`.
+  final String? completionPhotoKey;
 
   final EstimatedVolume? estimatedVolume;
   final int? volumeLiters;
@@ -40,11 +40,11 @@ final class CollectionScan {
   CollectionScan copyWith({
     String? id,
     String? areaId,
-    String? collectorId,
+    String? userId,
     DateTime? startedAt,
-    String? arrivalPhotoPath,
+    String? startPhotoKey,
     DateTime? completedAt,
-    String? completionPhotoPath,
+    String? completionPhotoKey,
     EstimatedVolume? estimatedVolume,
     int? volumeLiters,
     WasteCategory? dominantCategory,
@@ -53,11 +53,11 @@ final class CollectionScan {
     return CollectionScan(
       id: id ?? this.id,
       areaId: areaId ?? this.areaId,
-      collectorId: collectorId ?? this.collectorId,
+      userId: userId ?? this.userId,
       startedAt: startedAt ?? this.startedAt,
-      arrivalPhotoPath: arrivalPhotoPath ?? this.arrivalPhotoPath,
+      startPhotoKey: startPhotoKey ?? this.startPhotoKey,
       completedAt: completedAt ?? this.completedAt,
-      completionPhotoPath: completionPhotoPath ?? this.completionPhotoPath,
+      completionPhotoKey: completionPhotoKey ?? this.completionPhotoKey,
       estimatedVolume: estimatedVolume ?? this.estimatedVolume,
       volumeLiters: volumeLiters ?? this.volumeLiters,
       dominantCategory: dominantCategory ?? this.dominantCategory,
@@ -70,11 +70,11 @@ final class CollectionScan {
       other is CollectionScan &&
       other.id == id &&
       other.areaId == areaId &&
-      other.collectorId == collectorId &&
+      other.userId == userId &&
       other.startedAt == startedAt &&
-      other.arrivalPhotoPath == arrivalPhotoPath &&
+      other.startPhotoKey == startPhotoKey &&
       other.completedAt == completedAt &&
-      other.completionPhotoPath == completionPhotoPath &&
+      other.completionPhotoKey == completionPhotoKey &&
       other.estimatedVolume == estimatedVolume &&
       other.volumeLiters == volumeLiters &&
       other.dominantCategory == dominantCategory &&
@@ -84,11 +84,11 @@ final class CollectionScan {
   int get hashCode => Object.hash(
     id,
     areaId,
-    collectorId,
+    userId,
     startedAt,
-    arrivalPhotoPath,
+    startPhotoKey,
     completedAt,
-    completionPhotoPath,
+    completionPhotoKey,
     estimatedVolume,
     volumeLiters,
     dominantCategory,

@@ -7,7 +7,7 @@ import '../models/payment_receipt.dart';
 abstract final class ReceiptBuilder {
   static PaymentReceipt fromPayment(
     DuesPayment payment, {
-    required String residentName,
+    required String userName,
   }) {
     final settledAt = payment.confirmedAt ?? payment.paidAt;
     if (settledAt == null) {
@@ -15,7 +15,7 @@ abstract final class ReceiptBuilder {
     }
     return PaymentReceipt(
       transactionId: payment.token ?? payment.id,
-      residentName: residentName,
+      userName: userName,
       periodLabel: payment.period.label,
       amount: payment.amount,
       method: payment.method,

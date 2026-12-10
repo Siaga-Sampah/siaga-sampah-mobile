@@ -1,3 +1,10 @@
+## Unreleased
+
+### Changed
+- Updated `StepProgressIndicator` widget test to the 3-step pickup flow
+  (`Diajukan` → `Terjadwal` → `Selesai`); the `Ditinjau` step was removed with
+  the `reviewed` pickup status.
+
 ## 0.0.1
 
 ### Added

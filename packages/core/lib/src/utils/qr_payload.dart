@@ -3,6 +3,7 @@ import 'uuid.dart';
 /// Kinds of UUID payload encoded in Siaga Sampah QR codes.
 enum QrPayloadType {
   area('area'),
+  leader('leader'),
   collector('collector'),
   resident('resident'),
   operation('operation');
@@ -22,8 +23,8 @@ enum QrPayloadType {
 
 /// Parsed QR payload in the form `<type>:<uuid>`.
 ///
-/// Examples: `area:0f8f...`, `collector:...`, `resident:...`,
-/// `operation:...`.
+/// Examples: `area:0f8f...`, `leader:...`, `collector:...`,
+/// `resident:...`, `operation:...`.
 final class QrPayload {
   QrPayload({required this.type, required String id}) : id = id.toLowerCase() {
     if (!Uuid.isValid(this.id)) {

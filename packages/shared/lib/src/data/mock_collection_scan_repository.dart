@@ -37,7 +37,7 @@ final class MockCollectionScanRepository implements CollectionScanRepository {
     await _config.simulate();
     for (final scan in _dataSource.collectionScans) {
       if (scan.areaId == areaId &&
-          scan.collectorId == collectorId &&
+          scan.userId == collectorId &&
           scan.status == CollectionStatus.inProgress) {
         return scan;
       }
@@ -49,13 +49,13 @@ final class MockCollectionScanRepository implements CollectionScanRepository {
   Future<CollectionScan> startScan({
     required String areaId,
     required String collectorId,
-    required String arrivalPhotoPath,
+    required String startPhotoKey,
   }) async {
     await _config.simulate();
-    if (arrivalPhotoPath.trim().isEmpty) {
+    if (startPhotoKey.trim().isEmpty) {
       throw const ValidationException(
         'Foto gerobak awal wajib diambil.',
-        fieldErrors: {'arrivalPhotoPath': 'Foto gerobak awal wajib diambil.'},
+        fieldErrors: {'startPhotoKey': 'Foto gerobak awal wajib diambil.'},
       );
     }
     if (_dataSource.findAreaById(areaId) == null) {
@@ -67,7 +67,7 @@ final class MockCollectionScanRepository implements CollectionScanRepository {
     }
     for (final scan in _dataSource.collectionScans) {
       if (scan.areaId == areaId &&
-          scan.collectorId == collectorId &&
+          scan.userId == collectorId &&
           scan.status == CollectionStatus.inProgress) {
         throw const ConflictException(
           'Masih ada tugas yang sedang berlangsung.',
@@ -78,9 +78,9 @@ final class MockCollectionScanRepository implements CollectionScanRepository {
     final scan = CollectionScan(
       id: Uuid.v4(),
       areaId: areaId,
-      collectorId: collectorId,
+      userId: collectorId,
       startedAt: _dataSource.now,
-      arrivalPhotoPath: arrivalPhotoPath,
+      startPhotoKey: startPhotoKey,
       status: CollectionStatus.inProgress,
     );
     _dataSource.collectionScans.add(scan);
@@ -90,17 +90,17 @@ final class MockCollectionScanRepository implements CollectionScanRepository {
   @override
   Future<CollectionScan> completeScan({
     required String scanId,
-    required String completionPhotoPath,
+    required String completionPhotoKey,
     required EstimatedVolume estimatedVolume,
     int? volumeLiters,
     WasteCategory? dominantCategory,
   }) async {
     await _config.simulate();
-    if (completionPhotoPath.trim().isEmpty) {
+    if (completionPhotoKey.trim().isEmpty) {
       throw const ValidationException(
         'Foto hasil angkut wajib diambil.',
         fieldErrors: {
-          'completionPhotoPath': 'Foto hasil angkut wajib diambil.',
+          'completionPhotoKey': 'Foto hasil angkut wajib diambil.',
         },
       );
     }
@@ -110,7 +110,7 @@ final class MockCollectionScanRepository implements CollectionScanRepository {
     }
     final updated = scan.copyWith(
       completedAt: _dataSource.now,
-      completionPhotoPath: completionPhotoPath,
+      completionPhotoKey: completionPhotoKey,
       estimatedVolume: estimatedVolume,
       volumeLiters: volumeLiters ?? estimatedVolume.capacityLiters,
       dominantCategory: dominantCategory,

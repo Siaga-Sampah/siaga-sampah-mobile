@@ -18,22 +18,18 @@ final class MockDataSource {
     List<CollectionScan>? collectionScans,
     List<DuesPayment>? duesPayments,
     List<CashHandover>? cashHandovers,
-    Map<String, String>? unassignedResidentQrCodes,
     this.currentUser,
   }) : areas = areas ?? [],
        users = users ?? [],
        pickupRequests = pickupRequests ?? [],
        collectionScans = collectionScans ?? [],
        duesPayments = duesPayments ?? [],
-       cashHandovers = cashHandovers ?? [],
-       unassignedResidentQrCodes = unassignedResidentQrCodes ?? {};
+       cashHandovers = cashHandovers ?? [];
 
   /// Default monthly dues amount used by the seeded data.
   static const int monthlyDuesAmount = 25000;
 
   /// Deterministic seeded store for an RT neighborhood.
-  ///
-  /// Pass [now] (or a [clock]) in tests to keep date-dependent rules stable.
   factory MockDataSource.seeded({DateTime? now, DateTime Function()? clock}) {
     final effectiveClock = clock ?? (now == null ? DateTime.now : () => now);
     final seedNow = now ?? effectiveClock();
@@ -57,14 +53,22 @@ final class MockDataSource {
     final collector3Qr = id('12000000', 3);
 
     final adminId = id('20000000', 0);
+    final adminProfileId = id('21000000', 0);
     final leaderId = id('20000000', 1);
+    final leaderProfileId = id('22000000', 1);
+    final leaderQr = id('22100000', 1);
     final collectorId = id('20000000', 2);
+    final collectorProfileId = id('23000000', 2);
     final budiId = id('30000000', 1);
     final sitiId = id('30000000', 2);
     final agusId = id('30000000', 3);
     final rinaId = id('30000000', 4);
     final dewiId = id('30000000', 5);
-    final unassignedResidentQr = id('31000000', 1);
+    final budiQr = id('32000000', 1);
+    final sitiQr = id('32000000', 2);
+    final agusQr = id('32000000', 3);
+    final rinaQr = id('32000000', 4);
+    final dewiQr = id('32000000', 5);
 
     final areas = [
       Area(
@@ -100,57 +104,86 @@ final class MockDataSource {
     ];
 
     final users = [
-      UserProfile(id: adminId, role: Role.admin, name: 'Super Admin'),
+      UserProfile(
+        id: adminId,
+        role: Role.admin,
+        email: 'admin@siaga-sampah.id',
+        password: 'admin',
+        active: true,
+        profileId: adminProfileId,
+        name: 'Super Admin',
+      ),
       UserProfile(
         id: leaderId,
         role: Role.leader,
-        name: 'Hendra Wijaya',
+        active: true,
+        profileId: leaderProfileId,
         areaId: area3Id,
+        loginQrId: leaderQr,
+        name: 'Hendra Wijaya',
       ),
       UserProfile(
         id: collectorId,
         role: Role.collector,
-        name: 'Andi Pratama',
+        active: true,
+        profileId: collectorProfileId,
         areaId: area3Id,
+        loginQrId: collector3Qr,
+        name: 'Andi Pratama',
       ),
       UserProfile(
         id: budiId,
         role: Role.resident,
-        name: 'Budi Santoso',
+        active: true,
+        profileId: id('33000000', 1),
         areaId: area3Id,
-        blockAddress: 'Blok A2 No. 05',
+        loginQrId: budiQr,
+        name: 'Budi Santoso',
+        address: 'Blok A2 No. 05',
         familyCount: 4,
       ),
       UserProfile(
         id: sitiId,
         role: Role.resident,
-        name: 'Siti Aminah',
+        active: true,
+        profileId: id('33000000', 2),
         areaId: area3Id,
-        blockAddress: 'Blok B1 No. 12',
+        loginQrId: sitiQr,
+        name: 'Siti Aminah',
+        address: 'Blok B1 No. 12',
         familyCount: 3,
       ),
       UserProfile(
         id: agusId,
         role: Role.resident,
-        name: 'Agus Wijaya',
+        active: true,
+        profileId: id('33000000', 3),
         areaId: area3Id,
-        blockAddress: 'Blok C3 No. 08',
+        loginQrId: agusQr,
+        name: 'Agus Wijaya',
+        address: 'Blok C3 No. 08',
         familyCount: 5,
       ),
       UserProfile(
         id: rinaId,
         role: Role.resident,
-        name: 'Rina Marlina',
+        active: true,
+        profileId: id('33000000', 4),
         areaId: area3Id,
-        blockAddress: 'Blok A4 No. 02',
+        loginQrId: rinaQr,
+        name: 'Rina Marlina',
+        address: 'Blok A4 No. 02',
         familyCount: 2,
       ),
       UserProfile(
         id: dewiId,
         role: Role.resident,
-        name: 'Dewi Lestari',
+        active: true,
+        profileId: id('33000000', 5),
         areaId: area3Id,
-        blockAddress: 'Blok B2 No. 03',
+        loginQrId: dewiQr,
+        name: 'Dewi Lestari',
+        address: 'Blok B2 No. 03',
         familyCount: 4,
       ),
     ];
@@ -159,76 +192,78 @@ final class MockDataSource {
       PickupRequest(
         id: id('50000000', 1),
         areaId: area3Id,
-        residentId: budiId,
-        residentName: 'Budi Santoso',
-        address: 'Blok A2 No. 05',
+        userId: budiId,
+        userName: 'Budi Santoso',
+        userAddress: 'Blok A2 No. 05',
         eventType: 'Pernikahan',
         pickupDate: today,
-        pickupTime: '08.00 WIB',
-        notes: 'Sampah sisa acara sekitar 5 kantong.',
         status: PickupStatus.scheduled,
         createdAt: today.subtract(const Duration(days: 2)),
+        reviewedBy: leaderId,
+        reviewedAt: today.subtract(const Duration(days: 1)),
       ),
       PickupRequest(
         id: id('50000000', 2),
         areaId: area3Id,
-        residentId: sitiId,
-        residentName: 'Siti Aminah',
-        address: 'Blok B1 No. 12',
+        userId: sitiId,
+        userName: 'Siti Aminah',
+        userAddress: 'Blok B1 No. 12',
         eventType: 'Ulang tahun',
         pickupDate: today,
-        pickupTime: '15.00 WIB',
         status: PickupStatus.scheduled,
         createdAt: today.subtract(const Duration(days: 2)),
+        reviewedBy: leaderId,
+        reviewedAt: today.subtract(const Duration(days: 1)),
       ),
       PickupRequest(
         id: id('50000000', 3),
         areaId: area3Id,
-        residentId: agusId,
-        residentName: 'Agus Wijaya',
-        address: 'Blok C3 No. 08',
+        userId: agusId,
+        userName: 'Agus Wijaya',
+        userAddress: 'Blok C3 No. 08',
         eventType: 'Pengajian',
         pickupDate: today.add(const Duration(days: 1)),
-        pickupTime: '09.00 WIB',
-        notes: 'Mohon diambil pagi.',
         status: PickupStatus.submitted,
         createdAt: today.subtract(const Duration(days: 1)),
+        notes: 'Mohon diambil pagi.',
       ),
       PickupRequest(
         id: id('50000000', 4),
         areaId: area3Id,
-        residentId: rinaId,
-        residentName: 'Rina Marlina',
-        address: 'Blok A4 No. 02',
+        userId: rinaId,
+        userName: 'Rina Marlina',
+        userAddress: 'Blok A4 No. 02',
         eventType: 'Syukuran',
         pickupDate: today.add(const Duration(days: 1)),
-        pickupTime: '13.00 WIB',
         status: PickupStatus.submitted,
         createdAt: today.subtract(const Duration(days: 1)),
       ),
       PickupRequest(
         id: id('50000000', 5),
         areaId: area3Id,
-        residentId: dewiId,
-        residentName: 'Dewi Lestari',
-        address: 'Blok B2 No. 03',
+        userId: dewiId,
+        userName: 'Dewi Lestari',
+        userAddress: 'Blok B2 No. 03',
         eventType: 'Kerja Bakti',
         pickupDate: today.subtract(const Duration(days: 1)),
-        pickupTime: '07.30 WIB',
         status: PickupStatus.completed,
         createdAt: today.subtract(const Duration(days: 4)),
+        reviewedBy: leaderId,
+        reviewedAt: today.subtract(const Duration(days: 3)),
+        completedBy: collectorId,
+        completedAt: today.subtract(const Duration(days: 1)),
       ),
       PickupRequest(
         id: id('50000000', 6),
         areaId: area3Id,
-        residentId: budiId,
-        residentName: 'Budi Santoso',
-        address: 'Blok A2 No. 05',
+        userId: budiId,
+        userName: 'Budi Santoso',
+        userAddress: 'Blok A2 No. 05',
         eventType: 'Rapat Warga',
         pickupDate: today.subtract(const Duration(days: 2)),
-        pickupTime: '20.00 WIB',
         status: PickupStatus.rejected,
         createdAt: today.subtract(const Duration(days: 5)),
+        reviewedBy: leaderId,
         reviewedAt: today.subtract(const Duration(days: 3)),
         rejectionReason: 'Jadwal bentrok dengan pengangkutan rutin.',
       ),
@@ -238,11 +273,11 @@ final class MockDataSource {
       CollectionScan(
         id: id('60000000', 1),
         areaId: area3Id,
-        collectorId: collectorId,
+        userId: collectorId,
         startedAt: at(today, 7),
-        arrivalPhotoPath: 'mock/arrival_today_1.jpg',
+        startPhotoKey: 'arrival_today_1.jpg',
         completedAt: at(today, 8),
-        completionPhotoPath: 'mock/completion_today_1.jpg',
+        completionPhotoKey: 'completion_today_1.jpg',
         estimatedVolume: EstimatedVolume.large,
         volumeLiters: EstimatedVolume.large.capacityLiters,
         dominantCategory: WasteCategory.organic,
@@ -251,11 +286,11 @@ final class MockDataSource {
       CollectionScan(
         id: id('60000000', 2),
         areaId: area3Id,
-        collectorId: collectorId,
+        userId: collectorId,
         startedAt: at(today, 9),
-        arrivalPhotoPath: 'mock/arrival_today_2.jpg',
+        startPhotoKey: 'arrival_today_2.jpg',
         completedAt: at(today, 10),
-        completionPhotoPath: 'mock/completion_today_2.jpg',
+        completionPhotoKey: 'completion_today_2.jpg',
         estimatedVolume: EstimatedVolume.medium,
         volumeLiters: EstimatedVolume.medium.capacityLiters,
         dominantCategory: WasteCategory.mixed,
@@ -264,11 +299,11 @@ final class MockDataSource {
       CollectionScan(
         id: id('60000000', 3),
         areaId: area3Id,
-        collectorId: collectorId,
+        userId: collectorId,
         startedAt: at(lastMonth.start.add(const Duration(days: 14)), 8),
-        arrivalPhotoPath: 'mock/arrival_last_month.jpg',
+        startPhotoKey: 'arrival_last_month.jpg',
         completedAt: at(lastMonth.start.add(const Duration(days: 14)), 9),
-        completionPhotoPath: 'mock/completion_last_month.jpg',
+        completionPhotoKey: 'completion_last_month.jpg',
         estimatedVolume: EstimatedVolume.large,
         volumeLiters: EstimatedVolume.large.capacityLiters,
         dominantCategory: WasteCategory.inorganic,
@@ -280,32 +315,33 @@ final class MockDataSource {
       DuesPayment(
         id: id('40000000', 1),
         areaId: area3Id,
-        residentId: budiId,
-        residentName: 'Budi Santoso',
+        userId: budiId,
+        userName: 'Budi Santoso',
         period: period,
         amount: monthlyDuesAmount,
         method: PaymentMethod.cash,
         status: PaymentStatus.paid,
         paidAt: at(today, 9),
+        confirmedBy: leaderId,
         confirmedAt: at(today, 10),
       ),
       DuesPayment(
         id: id('40000000', 2),
         areaId: area3Id,
-        residentId: sitiId,
-        residentName: 'Siti Aminah',
+        userId: sitiId,
+        userName: 'Siti Aminah',
         period: period,
         amount: monthlyDuesAmount,
         method: PaymentMethod.cash,
-        status: PaymentStatus.pendingConfirmation,
-        token: cashToken(period, 1),
+        status: PaymentStatus.pending,
+        token: cashToken(period, 2),
         paidAt: at(today, 9, 20),
       ),
       DuesPayment(
         id: id('40000000', 3),
         areaId: area3Id,
-        residentId: agusId,
-        residentName: 'Agus Wijaya',
+        userId: agusId,
+        userName: 'Agus Wijaya',
         period: period,
         amount: monthlyDuesAmount,
         method: PaymentMethod.cash,
@@ -314,20 +350,21 @@ final class MockDataSource {
       DuesPayment(
         id: id('40000000', 4),
         areaId: area3Id,
-        residentId: rinaId,
-        residentName: 'Rina Marlina',
+        userId: rinaId,
+        userName: 'Rina Marlina',
         period: period,
         amount: monthlyDuesAmount,
         method: PaymentMethod.cash,
         status: PaymentStatus.paid,
         paidAt: at(today, 11),
+        confirmedBy: leaderId,
         confirmedAt: at(today, 12),
       ),
       DuesPayment(
         id: id('40000000', 5),
         areaId: area3Id,
-        residentId: dewiId,
-        residentName: 'Dewi Lestari',
+        userId: dewiId,
+        userName: 'Dewi Lestari',
         period: period,
         amount: monthlyDuesAmount,
         method: PaymentMethod.cash,
@@ -337,13 +374,14 @@ final class MockDataSource {
         DuesPayment(
           id: id('40000000', 6 + index),
           areaId: area3Id,
-          residentId: users[3 + index].id,
-          residentName: users[3 + index].displayName,
+          userId: users[3 + index].id,
+          userName: users[3 + index].displayName,
           period: lastMonth,
           amount: monthlyDuesAmount,
           method: PaymentMethod.cash,
           status: PaymentStatus.paid,
           paidAt: at(lastMonth.start.add(const Duration(days: 4)), 9),
+          confirmedBy: leaderId,
           confirmedAt: at(lastMonth.start.add(const Duration(days: 5)), 9),
         ),
     ];
@@ -352,20 +390,20 @@ final class MockDataSource {
       CashHandover(
         id: id('70000000', 1),
         areaId: area3Id,
-        leaderId: leaderId,
-        collectorId: collectorId,
-        nominal: 650000,
-        proofPhotoPath: 'mock/handover_waiting.jpg',
+        giverId: leaderId,
+        recipientId: collectorId,
+        amount: 650000,
+        proofPhotoKey: 'handover_waiting.jpg',
         status: HandoverStatus.waitingConfirmation,
         submittedAt: today.subtract(const Duration(days: 1)),
       ),
       CashHandover(
         id: id('70000000', 2),
         areaId: area3Id,
-        leaderId: leaderId,
-        collectorId: collectorId,
-        nominal: 500000,
-        proofPhotoPath: 'mock/handover_confirmed.jpg',
+        giverId: leaderId,
+        recipientId: collectorId,
+        amount: 500000,
+        proofPhotoKey: 'handover_confirmed.jpg',
         status: HandoverStatus.confirmed,
         submittedAt: lastMonth.start.add(const Duration(days: 20)),
         confirmedAt: lastMonth.start.add(const Duration(days: 21)),
@@ -380,7 +418,6 @@ final class MockDataSource {
       collectionScans: collectionScans,
       duesPayments: duesPayments,
       cashHandovers: cashHandovers,
-      unassignedResidentQrCodes: {unassignedResidentQr: area3Id},
     );
   }
 
@@ -394,9 +431,6 @@ final class MockDataSource {
   final List<CollectionScan> collectionScans;
   final List<DuesPayment> duesPayments;
   final List<CashHandover> cashHandovers;
-
-  /// Unassigned `ResidentID` QR -> Area id.
-  final Map<String, String> unassignedResidentQrCodes;
 
   UserProfile? currentUser;
 
@@ -444,6 +478,14 @@ final class MockDataSource {
     return null;
   }
 
+  /// Resolves a role login QR (`leader:` / `collector:` / `resident:`).
+  UserProfile? findUserByLoginQr(String qr, Role role) {
+    for (final user in users) {
+      if (user.role == role && user.loginQrId == qr) return user;
+    }
+    return null;
+  }
+
   List<UserProfile> residentsIn(String areaId) {
     final residents =
         users
@@ -457,7 +499,7 @@ final class MockDataSource {
 
   DuesPayment? findDuesByToken(String token) {
     for (final payment in duesPayments) {
-      if (payment.token == token) return payment;
+      if (payment.token == token.trim()) return payment;
     }
     return null;
   }

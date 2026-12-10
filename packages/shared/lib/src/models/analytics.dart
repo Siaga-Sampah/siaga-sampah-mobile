@@ -6,13 +6,15 @@ final class MonthlyTrendPoint {
   const MonthlyTrendPoint({
     required this.period,
     required this.pickupCount,
-    required this.volumeM3,
+    required this.volume,
     required this.duesCollected,
   });
 
   final MonthYear period;
   final int pickupCount;
-  final double volumeM3;
+
+  /// Cubic meters (m³).
+  final double volume;
   final int duesCollected;
 
   @override
@@ -20,11 +22,11 @@ final class MonthlyTrendPoint {
       other is MonthlyTrendPoint &&
       other.period == period &&
       other.pickupCount == pickupCount &&
-      other.volumeM3 == volumeM3 &&
+      other.volume == volume &&
       other.duesCollected == duesCollected;
 
   @override
-  int get hashCode => Object.hash(period, pickupCount, volumeM3, duesCollected);
+  int get hashCode => Object.hash(period, pickupCount, volume, duesCollected);
 }
 
 /// Per-area row used by the Administrator analytic screen.
@@ -37,7 +39,7 @@ final class AreaAnalyticsSummary {
     required this.duesCollected,
     required this.duesTarget,
     required this.pickupCount,
-    required this.volumeM3,
+    required this.volume,
   });
 
   final String areaId;
@@ -47,7 +49,9 @@ final class AreaAnalyticsSummary {
   final int duesCollected;
   final int duesTarget;
   final int pickupCount;
-  final double volumeM3;
+
+  /// Cubic meters (m³).
+  final double volume;
 
   double get duesProgress => duesTarget == 0 ? 0 : duesCollected / duesTarget;
 
@@ -61,7 +65,7 @@ final class AreaAnalyticsSummary {
       other.duesCollected == duesCollected &&
       other.duesTarget == duesTarget &&
       other.pickupCount == pickupCount &&
-      other.volumeM3 == volumeM3;
+      other.volume == volume;
 
   @override
   int get hashCode => Object.hash(
@@ -72,7 +76,7 @@ final class AreaAnalyticsSummary {
     duesCollected,
     duesTarget,
     pickupCount,
-    volumeM3,
+    volume,
   );
 }
 
@@ -87,14 +91,14 @@ final class AnalyticsSnapshot {
     required this.duesTarget,
     required this.routinePickups,
     required this.extraPickups,
-    required this.volumeM3,
-    required this.organicM3,
-    required this.inorganicM3,
-    required this.mixedM3,
+    required this.totalVolume,
+    required this.organicVolume,
+    required this.inorganicVolume,
+    required this.mixedVolume,
     required this.depositTotal,
     required this.trend,
     required this.areaBreakdown,
-    this.predictedVolumeM3,
+    this.predictedVolume,
   });
 
   final MonthYear period;
@@ -105,12 +109,14 @@ final class AnalyticsSnapshot {
   final int duesTarget;
   final int routinePickups;
   final int extraPickups;
-  final double volumeM3;
-  final double organicM3;
-  final double inorganicM3;
-  final double mixedM3;
+
+  /// All volume values are cubic meters (m³).
+  final double totalVolume;
+  final double organicVolume;
+  final double inorganicVolume;
+  final double mixedVolume;
   final int depositTotal;
-  final double? predictedVolumeM3;
+  final double? predictedVolume;
   final List<MonthlyTrendPoint> trend;
   final List<AreaAnalyticsSummary> areaBreakdown;
 
@@ -129,12 +135,12 @@ final class AnalyticsSnapshot {
       other.duesTarget == duesTarget &&
       other.routinePickups == routinePickups &&
       other.extraPickups == extraPickups &&
-      other.volumeM3 == volumeM3 &&
-      other.organicM3 == organicM3 &&
-      other.inorganicM3 == inorganicM3 &&
-      other.mixedM3 == mixedM3 &&
+      other.totalVolume == totalVolume &&
+      other.organicVolume == organicVolume &&
+      other.inorganicVolume == inorganicVolume &&
+      other.mixedVolume == mixedVolume &&
       other.depositTotal == depositTotal &&
-      other.predictedVolumeM3 == predictedVolumeM3 &&
+      other.predictedVolume == predictedVolume &&
       listEquals(other.trend, trend) &&
       listEquals(other.areaBreakdown, areaBreakdown);
 
@@ -148,12 +154,12 @@ final class AnalyticsSnapshot {
     duesTarget,
     routinePickups,
     extraPickups,
-    volumeM3,
-    organicM3,
-    inorganicM3,
-    mixedM3,
+    totalVolume,
+    organicVolume,
+    inorganicVolume,
+    mixedVolume,
     depositTotal,
-    predictedVolumeM3,
+    predictedVolume,
     Object.hashAll(trend),
     Object.hashAll(areaBreakdown),
   );

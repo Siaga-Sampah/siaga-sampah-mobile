@@ -59,10 +59,9 @@ void main() {
 
       expect(
         () => pickups.submitRequest(
-          residentId: resident.id,
+          userId: resident.id,
           eventType: 'Pernikahan',
           pickupDate: DateTime(testNow.year, testNow.month, testNow.day),
-          pickupTime: '08.00 WIB',
         ),
         throwsA(isA<ValidationException>()),
       );
@@ -77,16 +76,15 @@ void main() {
       ).add(const Duration(days: 5));
 
       final request = await pickups.submitRequest(
-        residentId: resident.id,
+        userId: resident.id,
         eventType: ' Syukuran ',
         pickupDate: date,
-        pickupTime: '10.00 WIB',
         notes: '  ',
       );
 
       expect(request.eventType, 'Syukuran');
-      expect(request.residentName, resident.displayName);
-      expect(request.address, resident.blockAddress);
+      expect(request.userName, resident.displayName);
+      expect(request.userAddress, resident.address);
       expect(request.status, PickupStatus.submitted);
       expect(request.notes, isNull);
       expect(request.pickupDate, DateTime(date.year, date.month, date.day));
@@ -102,20 +100,18 @@ void main() {
 
       for (var i = 0; i < PickupPolicy.maxRequestsPerDay; i++) {
         await pickups.submitRequest(
-          residentId: resident.id,
+          userId: resident.id,
           eventType: 'Acara $i',
           pickupDate: date,
-          pickupTime: '08.00 WIB',
         );
       }
 
       expect(await pickups.countForDate(data.areas[2].id, date), 5);
       expect(
         () => pickups.submitRequest(
-          residentId: resident.id,
+          userId: resident.id,
           eventType: 'Acara 6',
           pickupDate: date,
-          pickupTime: '08.00 WIB',
         ),
         throwsA(isA<QuotaExceededException>()),
       );
@@ -151,31 +147,33 @@ void main() {
       );
     });
 
-    test(
-      'collector cancellation requires a reason and a scheduled task',
-      () async {
-        final scheduled = data.pickupRequests.firstWhere(
-          (request) => request.status == PickupStatus.scheduled,
-        );
+    test('collector completes only scheduled requests', () async {
+      final scheduled = data.pickupRequests.firstWhere(
+        (request) => request.status == PickupStatus.scheduled,
+      );
+      final collector = data.findUserByRole(Role.collector)!;
 
-        expect(
-          () => pickups.cancelByCollector(scheduled.id, reason: ' '),
-          throwsA(isA<ValidationException>()),
-        );
+      final completed = await pickups.complete(scheduled.id);
+      expect(completed.status, PickupStatus.completed);
+      expect(completed.completedBy, collector.id);
+      expect(completed.completedAt, isNotNull);
 
-        final cancelled = await pickups.cancelByCollector(
-          scheduled.id,
-          reason: 'Armada penuh',
-        );
-        expect(cancelled.status, PickupStatus.rejected);
-        expect(cancelled.rejectionReason, 'Armada penuh');
+      expect(
+        () => pickups.complete(scheduled.id),
+        throwsA(isA<ConflictException>()),
+      );
+    });
 
-        expect(
-          () => pickups.cancelByCollector(scheduled.id, reason: 'Lagi'),
-          throwsA(isA<ConflictException>()),
-        );
-      },
-    );
+    test('rejects an already completed request', () async {
+      final completed = data.pickupRequests.firstWhere(
+        (request) => request.status == PickupStatus.completed,
+      );
+
+      expect(
+        () => pickups.complete(completed.id),
+        throwsA(isA<ConflictException>()),
+      );
+    });
 
     test('throws for unknown requests', () async {
       expect(

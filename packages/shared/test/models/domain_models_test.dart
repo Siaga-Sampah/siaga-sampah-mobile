@@ -58,7 +58,7 @@ void main() {
 
       final complete = resident.copyWith(
         name: 'Budi Santoso',
-        blockAddress: 'Blok A2 No. 05',
+        address: 'Blok A2 No. 05',
         familyCount: 4,
       );
       expect(complete.isProfileComplete, isTrue);
@@ -95,7 +95,7 @@ void main() {
       expect(PickupStatus.scheduled.isFinal, isFalse);
       expect(PaymentStatus.paid.isSettled, isTrue);
       expect(PaymentStatus.rejected.isSettled, isTrue);
-      expect(PaymentStatus.pendingConfirmation.isSettled, isFalse);
+      expect(PaymentStatus.pending.isSettled, isFalse);
     });
   });
 }

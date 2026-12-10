@@ -48,8 +48,8 @@ void main() {
     final paid = DuesPayment(
       id: 'payment-1',
       areaId: 'area-1',
-      residentId: 'resident-1',
-      residentName: 'Budi Santoso',
+      userId: 'resident-1',
+      userName: 'Budi Santoso',
       period: const MonthYear(year: 2026, month: 11),
       amount: 25000,
       method: PaymentMethod.cash,
@@ -62,11 +62,11 @@ void main() {
     test('builds a receipt from a settled payment', () {
       final receipt = ReceiptBuilder.fromPayment(
         paid,
-        residentName: 'Budi Santoso',
+        userName: 'Budi Santoso',
       );
 
       expect(receipt.transactionId, 'TUN-2611-001');
-      expect(receipt.residentName, 'Budi Santoso');
+      expect(receipt.userName, 'Budi Santoso');
       expect(receipt.periodLabel, 'November 2026');
       expect(receipt.amount, 25000);
       expect(receipt.method, PaymentMethod.cash);
@@ -77,17 +77,17 @@ void main() {
       final pending = DuesPayment(
         id: paid.id,
         areaId: paid.areaId,
-        residentId: paid.residentId,
-        residentName: paid.residentName,
+        userId: paid.userId,
+        userName: paid.userName,
         period: paid.period,
         amount: paid.amount,
         method: paid.method,
-        status: PaymentStatus.pendingConfirmation,
+        status: PaymentStatus.pending,
         token: paid.token,
       );
 
       expect(
-        () => ReceiptBuilder.fromPayment(pending, residentName: 'Budi'),
+        () => ReceiptBuilder.fromPayment(pending, userName: 'Budi'),
         throwsA(isA<ValidationException>()),
       );
     });

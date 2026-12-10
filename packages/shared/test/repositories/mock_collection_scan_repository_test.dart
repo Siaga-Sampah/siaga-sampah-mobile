@@ -33,7 +33,7 @@ void main() {
       final started = await scans.startScan(
         areaId: area.id,
         collectorId: collector.id,
-        arrivalPhotoPath: 'mock/arrival.jpg',
+        startPhotoKey: 'mock/arrival.jpg',
       );
       expect(started.status, CollectionStatus.inProgress);
       expect(await scans.getActiveScan(area.id, collector.id), started);
@@ -42,14 +42,14 @@ void main() {
         () => scans.startScan(
           areaId: area.id,
           collectorId: collector.id,
-          arrivalPhotoPath: 'mock/arrival-2.jpg',
+          startPhotoKey: 'mock/arrival-2.jpg',
         ),
         throwsA(isA<ConflictException>()),
       );
 
       final completed = await scans.completeScan(
         scanId: started.id,
-        completionPhotoPath: 'mock/completion.jpg',
+        completionPhotoKey: 'mock/completion.jpg',
         estimatedVolume: EstimatedVolume.large,
         dominantCategory: WasteCategory.organic,
       );
@@ -66,12 +66,12 @@ void main() {
       final started = await scans.startScan(
         areaId: area.id,
         collectorId: collector.id,
-        arrivalPhotoPath: 'mock/arrival.jpg',
+        startPhotoKey: 'mock/arrival.jpg',
       );
 
       final completed = await scans.completeScan(
         scanId: started.id,
-        completionPhotoPath: 'mock/completion.jpg',
+        completionPhotoKey: 'mock/completion.jpg',
         estimatedVolume: EstimatedVolume.small,
         volumeLiters: 200,
       );
@@ -88,7 +88,7 @@ void main() {
         () => scans.startScan(
           areaId: area.id,
           collectorId: collector.id,
-          arrivalPhotoPath: ' ',
+          startPhotoKey: ' ',
         ),
         throwsA(isA<ValidationException>()),
       );
@@ -97,7 +97,7 @@ void main() {
       expect(
         () => scans.completeScan(
           scanId: completed.id,
-          completionPhotoPath: 'mock/completion.jpg',
+          completionPhotoKey: 'mock/completion.jpg',
           estimatedVolume: EstimatedVolume.small,
         ),
         throwsA(isA<ConflictException>()),
@@ -106,7 +106,7 @@ void main() {
       expect(
         () => scans.completeScan(
           scanId: 'missing',
-          completionPhotoPath: 'mock/completion.jpg',
+          completionPhotoKey: 'mock/completion.jpg',
           estimatedVolume: EstimatedVolume.small,
         ),
         throwsA(isA<NotFoundException>()),

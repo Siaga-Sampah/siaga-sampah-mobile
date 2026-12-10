@@ -1,14 +1,14 @@
 import 'enums.dart';
 
-/// Cash deposit handed over from the Leader to the Collector.
+/// Cash deposit handed over from a Leader (giver) to a Collector (recipient).
 final class CashHandover {
   const CashHandover({
     required this.id,
     required this.areaId,
-    required this.leaderId,
-    required this.collectorId,
-    required this.nominal,
-    required this.proofPhotoPath,
+    required this.giverId,
+    required this.recipientId,
+    required this.amount,
+    required this.proofPhotoKey,
     required this.status,
     required this.submittedAt,
     this.confirmedAt,
@@ -16,10 +16,18 @@ final class CashHandover {
 
   final String id;
   final String areaId;
-  final String leaderId;
-  final String collectorId;
-  final int nominal;
-  final String proofPhotoPath;
+
+  /// `users.id` of the Leader giving the cash.
+  final String giverId;
+
+  /// `users.id` of the Collector receiving the cash.
+  final String recipientId;
+
+  final int amount;
+
+  /// Object-storage filename of the live-camera proof photo.
+  final String proofPhotoKey;
+
   final HandoverStatus status;
   final DateTime submittedAt;
   final DateTime? confirmedAt;
@@ -27,10 +35,10 @@ final class CashHandover {
   CashHandover copyWith({
     String? id,
     String? areaId,
-    String? leaderId,
-    String? collectorId,
-    int? nominal,
-    String? proofPhotoPath,
+    String? giverId,
+    String? recipientId,
+    int? amount,
+    String? proofPhotoKey,
     HandoverStatus? status,
     DateTime? submittedAt,
     DateTime? confirmedAt,
@@ -38,10 +46,10 @@ final class CashHandover {
     return CashHandover(
       id: id ?? this.id,
       areaId: areaId ?? this.areaId,
-      leaderId: leaderId ?? this.leaderId,
-      collectorId: collectorId ?? this.collectorId,
-      nominal: nominal ?? this.nominal,
-      proofPhotoPath: proofPhotoPath ?? this.proofPhotoPath,
+      giverId: giverId ?? this.giverId,
+      recipientId: recipientId ?? this.recipientId,
+      amount: amount ?? this.amount,
+      proofPhotoKey: proofPhotoKey ?? this.proofPhotoKey,
       status: status ?? this.status,
       submittedAt: submittedAt ?? this.submittedAt,
       confirmedAt: confirmedAt ?? this.confirmedAt,
@@ -53,10 +61,10 @@ final class CashHandover {
       other is CashHandover &&
       other.id == id &&
       other.areaId == areaId &&
-      other.leaderId == leaderId &&
-      other.collectorId == collectorId &&
-      other.nominal == nominal &&
-      other.proofPhotoPath == proofPhotoPath &&
+      other.giverId == giverId &&
+      other.recipientId == recipientId &&
+      other.amount == amount &&
+      other.proofPhotoKey == proofPhotoKey &&
       other.status == status &&
       other.submittedAt == submittedAt &&
       other.confirmedAt == confirmedAt;
@@ -65,10 +73,10 @@ final class CashHandover {
   int get hashCode => Object.hash(
     id,
     areaId,
-    leaderId,
-    collectorId,
-    nominal,
-    proofPhotoPath,
+    giverId,
+    recipientId,
+    amount,
+    proofPhotoKey,
     status,
     submittedAt,
     confirmedAt,
@@ -76,5 +84,5 @@ final class CashHandover {
 
   @override
   String toString() =>
-      'CashHandover($id, nominal: $nominal, status: ${status.wireValue})';
+      'CashHandover($id, amount: $amount, status: ${status.wireValue})';
 }

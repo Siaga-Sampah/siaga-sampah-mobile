@@ -1,7 +1,7 @@
 import '../models/collection_scan.dart';
 import '../models/enums.dart';
 
-/// Collector start/finish scans with photo proof and volume estimation.
+/// Collector routine start/finish scans with photo proof and volume estimation.
 abstract interface class CollectionScanRepository {
   Future<List<CollectionScan>> getScans(String areaId, {DateTime? date});
 
@@ -10,12 +10,12 @@ abstract interface class CollectionScanRepository {
   Future<CollectionScan> startScan({
     required String areaId,
     required String collectorId,
-    required String arrivalPhotoPath,
+    required String startPhotoKey,
   });
 
   Future<CollectionScan> completeScan({
     required String scanId,
-    required String completionPhotoPath,
+    required String completionPhotoKey,
     required EstimatedVolume estimatedVolume,
     int? volumeLiters,
     WasteCategory? dominantCategory,

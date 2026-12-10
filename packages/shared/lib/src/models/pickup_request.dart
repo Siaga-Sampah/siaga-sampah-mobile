@@ -1,66 +1,81 @@
 import 'enums.dart';
 
 /// An additional/event pickup request submitted by a resident.
+///
+/// Four statuses only: `submitted` -> `scheduled` | `rejected`, then
+/// `scheduled` -> `completed`. There is no pickup time and no `reviewed` state.
 final class PickupRequest {
   const PickupRequest({
     required this.id,
     required this.areaId,
-    required this.residentId,
-    required this.residentName,
-    required this.address,
+    required this.userId,
+    required this.userName,
+    required this.userAddress,
     required this.eventType,
     required this.pickupDate,
-    required this.pickupTime,
     required this.status,
     required this.createdAt,
     this.notes,
+    this.reviewedBy,
     this.reviewedAt,
     this.rejectionReason,
+    this.completedBy,
+    this.completedAt,
   });
 
   final String id;
   final String areaId;
-  final String residentId;
-  final String residentName;
-  final String address;
+  final String userId;
+  final String userName;
+  final String userAddress;
   final String eventType;
   final DateTime pickupDate;
-  final String pickupTime;
-  final String? notes;
   final PickupStatus status;
   final DateTime createdAt;
+  final String? notes;
+
+  /// Leader account id when the request was approved or rejected.
+  final String? reviewedBy;
   final DateTime? reviewedAt;
   final String? rejectionReason;
+
+  /// Collector account id when a scheduled request was marked completed.
+  final String? completedBy;
+  final DateTime? completedAt;
 
   PickupRequest copyWith({
     String? id,
     String? areaId,
-    String? residentId,
-    String? residentName,
-    String? address,
+    String? userId,
+    String? userName,
+    String? userAddress,
     String? eventType,
     DateTime? pickupDate,
-    String? pickupTime,
-    String? notes,
     PickupStatus? status,
     DateTime? createdAt,
+    String? notes,
+    String? reviewedBy,
     DateTime? reviewedAt,
     String? rejectionReason,
+    String? completedBy,
+    DateTime? completedAt,
   }) {
     return PickupRequest(
       id: id ?? this.id,
       areaId: areaId ?? this.areaId,
-      residentId: residentId ?? this.residentId,
-      residentName: residentName ?? this.residentName,
-      address: address ?? this.address,
+      userId: userId ?? this.userId,
+      userName: userName ?? this.userName,
+      userAddress: userAddress ?? this.userAddress,
       eventType: eventType ?? this.eventType,
       pickupDate: pickupDate ?? this.pickupDate,
-      pickupTime: pickupTime ?? this.pickupTime,
-      notes: notes ?? this.notes,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
+      notes: notes ?? this.notes,
+      reviewedBy: reviewedBy ?? this.reviewedBy,
       reviewedAt: reviewedAt ?? this.reviewedAt,
       rejectionReason: rejectionReason ?? this.rejectionReason,
+      completedBy: completedBy ?? this.completedBy,
+      completedAt: completedAt ?? this.completedAt,
     );
   }
 
@@ -69,33 +84,37 @@ final class PickupRequest {
       other is PickupRequest &&
       other.id == id &&
       other.areaId == areaId &&
-      other.residentId == residentId &&
-      other.residentName == residentName &&
-      other.address == address &&
+      other.userId == userId &&
+      other.userName == userName &&
+      other.userAddress == userAddress &&
       other.eventType == eventType &&
       other.pickupDate == pickupDate &&
-      other.pickupTime == pickupTime &&
-      other.notes == notes &&
       other.status == status &&
       other.createdAt == createdAt &&
+      other.notes == notes &&
+      other.reviewedBy == reviewedBy &&
       other.reviewedAt == reviewedAt &&
-      other.rejectionReason == rejectionReason;
+      other.rejectionReason == rejectionReason &&
+      other.completedBy == completedBy &&
+      other.completedAt == completedAt;
 
   @override
   int get hashCode => Object.hash(
     id,
     areaId,
-    residentId,
-    residentName,
-    address,
+    userId,
+    userName,
+    userAddress,
     eventType,
     pickupDate,
-    pickupTime,
-    notes,
     status,
     createdAt,
+    notes,
+    reviewedBy,
     reviewedAt,
     rejectionReason,
+    completedBy,
+    completedAt,
   );
 
   @override

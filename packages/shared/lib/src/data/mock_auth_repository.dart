@@ -15,23 +15,27 @@ final class MockAuthRepository implements AuthRepository {
 
   @override
   Future<UserProfile> loginAdmin({
-    required String username,
+    required String identifier,
     required String password,
   }) async {
     await _config.simulate();
-    final normalized = username.trim();
+    final normalized = identifier.trim();
     if (normalized.isEmpty || password.isEmpty) {
-      throw const ValidationException('Username dan password wajib diisi.');
+      throw const ValidationException('Email/phone dan password wajib diisi.');
     }
-    if (normalized != 'admin' || password != 'admin') {
-      throw const AuthException('Username atau password salah.');
+
+    for (final user in _dataSource.users) {
+      if (user.role != Role.admin) continue;
+      final matches =
+          user.email == normalized || user.phone == normalized;
+      if (!matches || user.password != password) continue;
+      if (!user.active) {
+        throw const AuthException('Akun tidak aktif.');
+      }
+      _dataSource.currentUser = user;
+      return user;
     }
-    final admin = _dataSource.findUserByRole(Role.admin);
-    if (admin == null) {
-      throw const NotFoundException('Akun administrator tidak ditemukan.');
-    }
-    _dataSource.currentUser = admin;
-    return admin;
+    throw const AuthException('Email/telepon atau password salah.');
   }
 
   @override
@@ -45,74 +49,40 @@ final class MockAuthRepository implements AuthRepository {
       throw const ValidationException('Kode QR tidak valid.');
     }
 
-    switch (role) {
-      case Role.admin:
-        throw const AuthException(
-          'Administrator masuk dengan username dan password.',
-        );
-
-      case Role.leader:
-        if (payload.type != QrPayloadType.area) {
-          throw const AuthException('QR bukan AreaID Ketua RT.');
-        }
-        final area = _dataSource.findAreaByAreaQr(payload.id);
-        if (area == null) {
-          throw const NotFoundException('Area tidak ditemukan.');
-        }
-        final leader = _dataSource.findUserByRole(Role.leader, areaId: area.id);
-        if (leader == null) {
-          throw const NotFoundException('Akun Ketua RT tidak ditemukan.');
-        }
-        _dataSource.currentUser = leader;
-        return leader;
-
-      case Role.collector:
-        if (payload.type != QrPayloadType.collector) {
-          throw const AuthException('QR bukan CollectorID Petugas.');
-        }
-        final area = _dataSource.findAreaByCollectorQr(payload.id);
-        if (area == null) {
-          throw const NotFoundException('Area petugas tidak ditemukan.');
-        }
-        final collector = _dataSource.findUserByRole(
-          Role.collector,
-          areaId: area.id,
-        );
-        if (collector == null) {
-          throw const NotFoundException('Akun Petugas tidak ditemukan.');
-        }
-        _dataSource.currentUser = collector;
-        return collector;
-
-      case Role.resident:
-        if (payload.type != QrPayloadType.resident) {
-          throw const AuthException('QR bukan ResidentID Warga.');
-        }
-        var resident = _dataSource.findUserById(payload.id);
-        if (resident == null) {
-          final areaId = _dataSource.unassignedResidentQrCodes[payload.id];
-          if (areaId == null) {
-            throw const NotFoundException('QR warga tidak dikenali.');
-          }
-          resident = UserProfile(
-            id: payload.id,
-            role: Role.resident,
-            areaId: areaId,
-          );
-          _dataSource.users.add(resident);
-          _dataSource.unassignedResidentQrCodes.remove(payload.id);
-        }
-        _dataSource.currentUser = resident;
-        return resident;
+    if (role == Role.admin) {
+      throw const AuthException(
+        'Administrator masuk dengan email/telepon dan password.',
+      );
     }
+
+    final expected = switch (role) {
+      Role.leader => QrPayloadType.leader,
+      Role.collector => QrPayloadType.collector,
+      Role.resident => QrPayloadType.resident,
+      Role.admin => throw const AuthException('Role tidak didukung.'),
+    };
+    if (payload.type != expected) {
+      throw AuthException('QR bukan login QR ${role.wireValue}.');
+    }
+
+    final user = _dataSource.findUserByLoginQr(payload.id, role);
+    if (user == null) {
+      throw const NotFoundException('QR pengguna tidak dikenali.');
+    }
+    if (!user.active) {
+      throw const AuthException('Akun tidak aktif.');
+    }
+    _dataSource.currentUser = user;
+    return user;
   }
 
   @override
   Future<UserProfile> updateProfile({
     required String userId,
     String? name,
-    String? blockAddress,
+    String? address,
     int? familyCount,
+    String? photoKey,
   }) async {
     await _config.simulate();
     final user = _dataSource.findUserById(userId);
@@ -121,8 +91,9 @@ final class MockAuthRepository implements AuthRepository {
     }
     final updated = user.copyWith(
       name: name,
-      blockAddress: blockAddress,
+      address: address,
       familyCount: familyCount,
+      photoKey: photoKey,
     );
     final index = _dataSource.users.indexOf(user);
     _dataSource.users[index] = updated;

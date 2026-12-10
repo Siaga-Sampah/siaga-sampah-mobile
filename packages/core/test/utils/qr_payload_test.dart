@@ -33,6 +33,14 @@ void main() {
       );
     });
 
+    test('parses the leader login QR type', () {
+      final parsed = QrPayload.parse('leader:$id');
+
+      expect(parsed.type, QrPayloadType.leader);
+      expect(parsed.id, id);
+      expect(parsed.encode(), 'leader:$id');
+    });
+
     test('tryParse returns null instead of throwing', () {
       expect(QrPayload.tryParse('invalid'), isNull);
       expect(QrPayload.tryParse('area:$id')?.type, QrPayloadType.area);

@@ -27,13 +27,13 @@ void main() {
       // Two scheduled today + one completed yesterday, all in this month.
       expect(snapshot.extraPickups, 3);
       expect(snapshot.totalPickups, 5);
-      expect(snapshot.volumeM3, closeTo(0.77, 0.0001));
-      expect(snapshot.organicM3, closeTo(0.45, 0.0001));
-      expect(snapshot.mixedM3, closeTo(0.32, 0.0001));
-      expect(snapshot.inorganicM3, 0);
+      expect(snapshot.totalVolume, closeTo(0.77, 0.0001));
+      expect(snapshot.organicVolume, closeTo(0.45, 0.0001));
+      expect(snapshot.mixedVolume, closeTo(0.32, 0.0001));
+      expect(snapshot.inorganicVolume, 0);
       expect(snapshot.trend, hasLength(5));
       expect(snapshot.areaBreakdown, hasLength(3));
-      expect(snapshot.predictedVolumeM3, isNotNull);
+      expect(snapshot.predictedVolume, isNotNull);
     });
 
     test('builds leader and collector snapshots for one area', () async {
@@ -47,7 +47,7 @@ void main() {
       expect(leader.unpaidHouseholds, 3);
       expect(leader.areaBreakdown, isEmpty);
       expect(leader.depositTotal, 0); // confirmed handover is last month
-      expect(collector.volumeM3, closeTo(0.77, 0.0001));
+      expect(collector.totalVolume, closeTo(0.77, 0.0001));
     });
 
     test('returns empty aggregates for a future period', () async {
@@ -61,7 +61,7 @@ void main() {
       expect(snapshot.duesCollected, 0);
       expect(snapshot.routinePickups, 0);
       expect(snapshot.extraPickups, 0);
-      expect(snapshot.volumeM3, 0);
+      expect(snapshot.totalVolume, 0);
       expect(snapshot.trend, hasLength(5));
     });
 

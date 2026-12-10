@@ -3,22 +3,24 @@ import '../models/user_profile.dart';
 
 /// Authentication and session profile operations.
 abstract interface class AuthRepository {
+  /// Admin signs in with an [identifier] (email or phone) and a password.
   Future<UserProfile> loginAdmin({
-    required String username,
+    required String identifier,
     required String password,
   });
 
   /// Signs in by scanning a UUID QR for [role].
   ///
-  /// A Resident scanning an unassigned `ResidentID` gets an incomplete profile
-  /// that must be completed before using the app.
+  /// The QR must be the role login QR (`leader:` / `collector:` / `resident:`)
+  /// issued by Admin (Leader/Collector) or Leader (Resident).
   Future<UserProfile> loginWithQr({required String rawQr, required Role role});
 
   Future<UserProfile> updateProfile({
     required String userId,
     String? name,
-    String? blockAddress,
+    String? address,
     int? familyCount,
+    String? photoKey,
   });
 
   Future<UserProfile?> currentUser();

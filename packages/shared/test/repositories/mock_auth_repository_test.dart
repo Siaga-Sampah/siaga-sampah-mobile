@@ -14,43 +14,76 @@ void main() {
   });
 
   group('MockAuthRepository', () {
-    test('logs in the administrator with the MVP credentials', () async {
-      final user = await auth.loginAdmin(username: 'admin', password: 'admin');
+    test('logs in the administrator with email and password', () async {
+      final user = await auth.loginAdmin(
+        identifier: 'admin@siaga-sampah.id',
+        password: 'admin',
+      );
 
       expect(user.role, Role.admin);
       expect(await auth.currentUser(), user);
       expect(data.currentUser, user);
     });
 
+    test('logs in the administrator with phone and password', () async {
+      final withPhone = data.users.first.copyWith(phone: '081234567890');
+      data.users[0] = withPhone;
+
+      final user = await auth.loginAdmin(
+        identifier: '081234567890',
+        password: 'admin',
+      );
+
+      expect(user.id, withPhone.id);
+    });
+
     test('rejects wrong credentials and empty fields', () async {
       expect(
-        () => auth.loginAdmin(username: 'admin', password: 'wrong'),
+        () => auth.loginAdmin(
+          identifier: 'admin@siaga-sampah.id',
+          password: 'wrong',
+        ),
         throwsA(isA<AuthException>()),
       );
       expect(
-        () => auth.loginAdmin(username: ' ', password: ''),
+        () => auth.loginAdmin(identifier: ' ', password: ''),
         throwsA(isA<ValidationException>()),
       );
     });
 
-    test('logs in the Leader by scanning AreaID', () async {
+    test('rejects an inactive account', () async {
+      final admin = data.users.first;
+      data.users[0] = admin.copyWith(active: false);
+
+      expect(
+        () => auth.loginAdmin(
+          identifier: 'admin@siaga-sampah.id',
+          password: 'admin',
+        ),
+        throwsA(isA<AuthException>()),
+      );
+    });
+
+    test('logs in the Leader by scanning a leader: QR', () async {
       final area = data.areas[2];
+      final leader = data.findUserByRole(Role.leader, areaId: area.id)!;
       final rawQr = QrPayload(
-        type: QrPayloadType.area,
-        id: area.areaId,
+        type: QrPayloadType.leader,
+        id: leader.loginQrId!,
       ).encode();
 
       final user = await auth.loginWithQr(rawQr: rawQr, role: Role.leader);
 
-      expect(user.role, Role.leader);
+      expect(user.id, leader.id);
       expect(user.areaId, area.id);
     });
 
-    test('logs in the Collector by scanning CollectorID', () async {
+    test('logs in the Collector by scanning a collector: QR', () async {
       final area = data.areas[2];
+      final collector = data.findUserByRole(Role.collector, areaId: area.id)!;
       final rawQr = QrPayload(
         type: QrPayloadType.collector,
-        id: area.collectorIds.first,
+        id: collector.loginQrId!,
       ).encode();
 
       final user = await auth.loginWithQr(rawQr: rawQr, role: Role.collector);
@@ -59,12 +92,12 @@ void main() {
       expect(user.areaId, area.id);
     });
 
-    test('logs in an existing Resident by scanning ResidentID', () async {
+    test('logs in an existing Resident by scanning a resident: QR', () async {
       final area = data.areas[2];
       final resident = data.residentsIn(area.id).first;
       final rawQr = QrPayload(
         type: QrPayloadType.resident,
-        id: resident.id,
+        id: resident.loginQrId!,
       ).encode();
 
       final user = await auth.loginWithQr(rawQr: rawQr, role: Role.resident);
@@ -73,21 +106,16 @@ void main() {
       expect(user.isProfileComplete, isTrue);
     });
 
-    test(
-      'creates an incomplete profile for an unassigned ResidentID',
-      () async {
-        final qr = data.unassignedResidentQrCodes.keys.first;
-        final rawQr = QrPayload(type: QrPayloadType.resident, id: qr).encode();
+    test('rejects an unknown resident QR instead of creating a user', () async {
+      final qr = Uuid.v4();
+      final rawQr = QrPayload(type: QrPayloadType.resident, id: qr).encode();
 
-        final user = await auth.loginWithQr(rawQr: rawQr, role: Role.resident);
-
-        expect(user.name, isNull);
-        expect(user.blockAddress, isNull);
-        expect(user.areaId, isNotNull);
-        expect(data.unassignedResidentQrCodes.containsKey(qr), isFalse);
-        expect(data.users.contains(user), isTrue);
-      },
-    );
+      expect(
+        () => auth.loginWithQr(rawQr: rawQr, role: Role.resident),
+        throwsA(isA<NotFoundException>()),
+      );
+      expect(data.users.any((user) => user.loginQrId == qr), isFalse);
+    });
 
     test('rejects malformed QR and mismatched payload types', () async {
       expect(
@@ -95,31 +123,38 @@ void main() {
         throwsA(isA<ValidationException>()),
       );
 
-      final area = data.areas[2];
-      final areaQr = QrPayload(
-        type: QrPayloadType.area,
-        id: area.areaId,
+      final leader = data.findUserByRole(Role.leader)!;
+      final leaderQr = QrPayload(
+        type: QrPayloadType.leader,
+        id: leader.loginQrId!,
       ).encode();
       expect(
-        () => auth.loginWithQr(rawQr: areaQr, role: Role.collector),
+        () => auth.loginWithQr(rawQr: leaderQr, role: Role.collector),
         throwsA(isA<AuthException>()),
       );
       expect(
-        () => auth.loginWithQr(rawQr: areaQr, role: Role.admin),
+        () => auth.loginWithQr(rawQr: leaderQr, role: Role.admin),
         throwsA(isA<AuthException>()),
       );
     });
 
     test('updates the profile and clears it on logout', () async {
-      final user = await auth.loginAdmin(username: 'admin', password: 'admin');
+      final user = await auth.loginAdmin(
+        identifier: 'admin@siaga-sampah.id',
+        password: 'admin',
+      );
 
       final updated = await auth.updateProfile(
         userId: user.id,
         name: 'Admin Baru',
+        address: 'Jl. Melati No. 1',
         familyCount: 2,
+        photoKey: 'avatar-admin.png',
       );
       expect(updated.name, 'Admin Baru');
+      expect(updated.address, 'Jl. Melati No. 1');
       expect(updated.familyCount, 2);
+      expect(updated.photoKey, 'avatar-admin.png');
 
       await auth.logout();
       expect(await auth.currentUser(), isNull);

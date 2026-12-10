@@ -10,7 +10,7 @@ abstract interface class PickupRequestRepository {
     DateTime? to,
   });
 
-  Future<List<PickupRequest>> getForResident(String residentId);
+  Future<List<PickupRequest>> getForResident(String userId);
 
   /// Today's approved (`scheduled`) requests for the Collector.
   Future<List<PickupRequest>> getTodayForCollector(String areaId);
@@ -19,16 +19,18 @@ abstract interface class PickupRequestRepository {
 
   /// Enforces the H-1 minimum date and 5-requests/day quota.
   Future<PickupRequest> submitRequest({
-    required String residentId,
+    required String userId,
     required String eventType,
     required DateTime pickupDate,
-    required String pickupTime,
     String? notes,
   });
 
+  /// Leader: `submitted` -> `scheduled`.
   Future<PickupRequest> approve(String id);
 
+  /// Leader: `submitted` -> `rejected`.
   Future<PickupRequest> reject(String id, {String? reason});
 
-  Future<PickupRequest> cancelByCollector(String id, {required String reason});
+  /// Collector: `scheduled` -> `completed` (no QR, no time field).
+  Future<PickupRequest> complete(String id);
 }

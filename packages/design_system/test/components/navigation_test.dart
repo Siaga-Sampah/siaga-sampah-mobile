@@ -66,15 +66,15 @@ void main() {
       await pumpApp(
         tester,
         const StepProgressIndicator(
-          steps: ['Diajukan', 'Ditinjau', 'Terjadwal', 'Selesai'],
-          currentStep: 2,
+          steps: ['Diajukan', 'Terjadwal', 'Selesai'],
+          currentStep: 1,
         ),
       );
 
-      for (final label in ['Diajukan', 'Ditinjau', 'Terjadwal', 'Selesai']) {
+      for (final label in ['Diajukan', 'Terjadwal', 'Selesai']) {
         expect(find.text(label), findsOneWidget);
       }
-      for (final number in ['1', '2', '3', '4']) {
+      for (final number in ['1', '2', '3']) {
         expect(find.text(number), findsOneWidget);
       }
     });

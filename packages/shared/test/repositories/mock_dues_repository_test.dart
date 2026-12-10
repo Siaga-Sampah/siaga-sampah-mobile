@@ -41,9 +41,9 @@ void main() {
     test('finds pending confirmations and token lookups', () async {
       final area = data.areas[2];
 
-      final pending = await dues.getPendingConfirmations(area.id);
+      final pending = await dues.getPending(area.id);
       expect(pending, hasLength(1));
-      expect(pending.first.status, PaymentStatus.pendingConfirmation);
+      expect(pending.first.status, PaymentStatus.pending);
 
       final byToken = await dues.getByToken(pending.first.token!);
       expect(byToken, pending.first);
@@ -54,11 +54,11 @@ void main() {
       final resident = data.residentsIn(data.areas[2].id)[2];
 
       final submitted = await dues.submitCashPayment(
-        residentId: resident.id,
+        userId: resident.id,
         period: period,
         amount: 25000,
       );
-      expect(submitted.status, PaymentStatus.pendingConfirmation);
+      expect(submitted.status, PaymentStatus.pending);
       expect(submitted.token, isNotNull);
       expect(submitted.token, startsWith('TUN-'));
 
@@ -69,7 +69,7 @@ void main() {
 
     test('rejects a pending payment and blocks invalid transitions', () async {
       final area = data.areas[2];
-      final pending = (await dues.getPendingConfirmations(area.id)).first;
+      final pending = (await dues.getPending(area.id)).first;
 
       final rejected = await dues.rejectCashPayment(
         pending.id,
@@ -92,7 +92,7 @@ void main() {
 
       expect(
         () => dues.submitCashPayment(
-          residentId: paid.residentId,
+          userId: paid.userId,
           period: period,
           amount: 25000,
         ),
@@ -105,7 +105,7 @@ void main() {
 
       expect(
         () => dues.submitCashPayment(
-          residentId: resident.id,
+          userId: resident.id,
           period: period,
           amount: 0,
         ),
@@ -113,7 +113,7 @@ void main() {
       );
       expect(
         () => dues.submitCashPayment(
-          residentId: 'missing',
+          userId: 'missing',
           period: period,
           amount: 25000,
         ),
