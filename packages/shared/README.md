@@ -1,39 +1,51 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# shared
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Shared domain layer for the four **Siaga Sampah (SMPKL)** Flutter apps:
+immutable models, repository contracts, seeded mock repositories, business
+policies, and Riverpod providers.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+## Contents
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+- **Models** (`Area`, `UserProfile`, `PickupRequest`, `CollectionScan`,
+  `DuesPayment`, `CashHandover`, analytics read models, receipts, enums).
+- **Repository contracts**:
+  `AuthRepository`, `AreaRepository`, `ResidentRepository`,
+  `PickupRequestRepository`, `CollectionScanRepository`, `DuesRepository`,
+  `CashHandoverRepository`, `AnalyticsRepository`.
+- **Mock data layer**: `MockDataSource.seeded()`, `MockBehaviorConfig`, and a
+  `Mock*Repository` implementation for each contract.
+- **Policies & services**: `PickupPolicy` (H-1 + 5/day quota),
+  `ReceiptBuilder`.
+- **Riverpod providers**: one per repository plus `sessionProvider`.
 
-## Features
-
-TODO: List what your package can do. Maybe include images, gifs, or videos.
-
-## Getting started
-
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
+Presentation and notifiers depend on the contracts, never on the mock classes.
+Switching to a real API later means adding `Api*Repository` implementations and
+overriding the providers.
 
 ## Usage
 
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
-
 ```dart
-const like = 'sample';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared/shared.dart';
+
+void main() {
+  runApp(
+    ProviderScope(
+      overrides: [
+        // Tests use zero latency; apps keep the default 300 ms.
+        mockBehaviorConfigProvider.overrideWithValue(
+          const MockBehaviorConfig.zero(),
+        ),
+      ],
+      child: const MyApp(),
+    ),
+  );
+}
 ```
 
-## Additional information
+## Testing
 
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+```bash
+cd packages/shared
+flutter test
+```
