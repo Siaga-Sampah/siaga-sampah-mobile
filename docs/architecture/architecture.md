@@ -67,7 +67,8 @@ siaga-sampah-mobile/
 │       └── analytics_charts/     # Shared bar charts & period filter sheets
 │
 └── docs/
-    ├── concept/                  # Laporan_Konsep.pdf & role Figma PDFs
+    ├── concept/                  # Laporan_Konsep.pdf
+    ├── reference/                # Role_*.png Figma exports
     ├── requirements/
     │   └── requirements.md
     ├── architecture/
@@ -127,11 +128,22 @@ flowchart TB
 
 Key immutable domain entities reflecting the approved specification:
 - **`Area`**: `id`, `rtNo`, `rwNo`, `kelurahan`, `kecamatan`, `city`, `areaId` (UUID QR), `collectorIds` (`List<String>` — 1 UUID QR in MVP, structured for multi-collector future).
-- **`UserProfile`**: `id`, `role` (`admin`, `leader`, `resident`, `collector`), `name` (nullable until user sets it), `areaId`, `blockAddress` (for Resident).
+- **`UserProfile`**: `id`, `role` (`admin`, `leader`, `resident`, `collector`), `name` (nullable until user sets it), `areaId`, `blockAddress` (for Resident), `familyCount` (number of family members, editable by Leader).
 - **`PickupRequest`**: `id`, `areaId`, `residentId`, `residentName`, `address`, `eventType`, `pickupDate` (validated `>= H+1`), `pickupTime`, `notes`, `status` (`submitted`, `reviewed`, `scheduled`, `completed`, `rejected`).
-- **`CollectionScan`**: `id`, `areaId`, `collectorId`, `startedAt`, `arrivalPhotoPath` (camera-only), `completedAt`, `completionPhotoPath` (camera-only), `estimatedVolume` (`EstimatedVolume.small | medium | large`), `status` (`inProgress`, `completed`).
+- **`CollectionScan`**: `id`, `areaId`, `collectorId`, `startedAt`, `arrivalPhotoPath` (camera-only), `completedAt`, `completionPhotoPath` (camera-only), `estimatedVolume` (`EstimatedVolume.small | medium | large | extraLarge`), `status` (`inProgress`, `completed`).
 - **`DuesPayment`**: `id`, `areaId`, `residentId`, `periodMonth`, `periodYear`, `amount`, `method` (`cash` for MVP), `status` (`unpaid`, `pendingConfirmation`, `paid`, `rejected`), `paidAt`.
 - **`CashHandover`**: `id`, `areaId`, `leaderId`, `collectorId`, `nominal`, `proofPhotoPath`, `status` (`waitingConfirmation`, `confirmed`), `submittedAt`, `confirmedAt`.
+
+### 3.1 Estimated Volume Mapping (`EstimatedVolume`)
+
+| Enum | UI label | Capacity | Cubic meters |
+| :--- | :--- | :--- | :--- |
+| `small` | Tong | 120 L | `0,12 m³` |
+| `medium` | Gerobak Sedang | 320 L | `0,32 m³` |
+| `large` | Gerobak Besar | 450 L | `0,45 m³` |
+| `extraLarge` | Mobil Bak | 800 L | `0,80 m³` |
+
+Collector may also enter a custom volume; the enum is the categorized estimate used for analytics.
 
 ---
 
@@ -153,7 +165,7 @@ flowchart LR
 ## 5. MVP Mock Data & Cross-Role Strategy
 
 ### 5.1 Realistic Seeded Mock Data
-Mock repositories use a configurable `MockBehaviorConfig` (default `300ms` latency; `0ms` in tests) and realistic Indonesian neighborhood data (`RT 03 / RW 02 · Kel. Melati · Kec. Sukamaju · Kota Bekasi`, resident names, realistic `Rp25.000` monthly dues, and `Small`/`Medium`/`Large` collection logs).
+Mock repositories use a configurable `MockBehaviorConfig` (default `300ms` latency; `0ms` in tests) and realistic Indonesian neighborhood data (`RT 03 / RW 02 · Kel. Melati · Kec. Sukamaju · Kota Bekasi`, resident names, realistic `Rp25.000` monthly dues, and `Small`/`Medium`/`Large`/`Extra Large` collection logs).
 
 ### 5.2 Business Rule Enforcement in Mock Repositories
 - **Auth**: `admin`/`admin` hardcoded for Admin; UUID QR validation for `AreaID`, `CollectorID`, `ResidentID`.
@@ -185,5 +197,5 @@ Because the four apps run as independent executables without a backend in MVP, e
 | Test Type | Scope | Tooling & Rules |
 | :--- | :--- | :--- |
 | **Unit Tests** | Domain entities, H-1 & 5/day quota validator, `EstimatedVolume` enum, mock repositories, Riverpod notifiers | `flutter_test` / `test`; `0ms` mock latency |
-| **Widget Tests** | `design_system` components, forms, loading/empty/error states, role screens (including Pickup Approval & Cash Handover) | `flutter_test` with `ProviderScope` overrides |
+| **Widget Tests** | `design_system` components, forms, loading/empty/error states, role screens (including Pickup Task & Cash Handover) | `flutter_test` with `ProviderScope` overrides |
 | **Integration Tests** | End-to-end role journeys (QR Login, Resident H-1 submit, Leader Approve/Handover, Collector Photo+Volume Scan & Confirm) | `integration_test` with deterministic mock overrides |

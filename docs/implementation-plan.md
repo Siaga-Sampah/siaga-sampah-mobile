@@ -119,7 +119,7 @@ inside `design_system`; `melos run test` for the package passes.
 
 ### 5.1 Domain models (immutable)
 - [ ] `Area` (`id`, `rtNo`, `rwNo`, `kelurahan`, `kecamatan`, `city`, `areaId`, `collectorIds`).
-- [ ] `UserProfile` (`id`, `role`, `name?`, `areaId`, `blockAddress?`).
+- [ ] `UserProfile` (`id`, `role`, `name?`, `areaId`, `blockAddress?`, `familyCount`).
 - [ ] `PickupRequest` (`id`, `areaId`, `residentId`, `residentName`, `address`, `eventType`,
       `pickupDate`, `pickupTime`, `notes`, `status`).
 - [ ] `CollectionScan` (`id`, `areaId`, `collectorId`, `startedAt`, `arrivalPhotoPath`,
@@ -129,7 +129,8 @@ inside `design_system`; `melos run test` for the package passes.
 - [ ] `CashHandover` (`id`, `areaId`, `leaderId`, `collectorId`, `nominal`, `proofPhotoPath`,
       `status`, `submittedAt`, `confirmedAt`).
 - [ ] Analytics summary models (operational, dues, volume composition).
-- [ ] Enums: `Role`, `PickupStatus`, `PaymentStatus`, `HandoverStatus`, `EstimatedVolume`.
+- [ ] Enums: `Role`, `PickupStatus`, `PaymentStatus`, `HandoverStatus`, `EstimatedVolume`
+      (`small` = 120 L, `medium` = 320 L, `large` = 450 L, `extraLarge` = 800 L).
 - [ ] `copyWith`, value equality, `toString` for debugging.
 
 ### 5.2 Repository contracts
@@ -140,7 +141,7 @@ inside `design_system`; `melos run test` for the package passes.
 ### 5.3 Mock data layer
 - [ ] `MockDataSource` seeded with realistic Indonesian data
       (`RT 03 / RW 02 · Kel. Melati · Kec. Sukamaju · Kota Bekasi`, resident names,
-      `Rp25.000` monthly dues, Small/Medium/Large scans).
+      `Rp25.000` monthly dues, Small/Medium/Large/Extra Large scans).
 - [ ] `MockBehaviorConfig` latency (`300ms` default, `0ms` in tests) and optional error injection.
 - [ ] Stable, deterministic UUID seed data for QR payloads.
 
@@ -215,29 +216,30 @@ Per app, always in this order:
 - [ ] `RES-02` Lengkapi Data Warga (first login).
 - [ ] `RES-03` Dashboard (KPI, approval banner, 4-step stepper, CTA).
 - [ ] `RES-04` Pengajuan (H-1 date + 5/day quota feedback).
-- [ ] `RES-05` Pembayaran (cash only, `Transfer Bank` hidden/disabled).
+- [ ] `RES-05` Pembayaran (cash only, `Transfer Bank` shown but disabled).
 - [ ] `RES-06` History + Detail Pembayaran (receipt download stub).
 - [ ] `RES-07` Profil.
 
-### 4.3 Leader (`apps/leader`) — tabs: Dashboard, Approval, Iuran, Data Warga, Analytic
+### 4.3 Leader (`apps/leader`) — tabs: Dashboard, Task, Iuran, Data Warga, Analytic
 - [ ] `LDR-01` Scan `AreaID` login.
 - [ ] `LDR-02` Dashboard (KPI, cash confirmations, `AreaID` QR, `Serah Terima Kas`).
-- [ ] `LDR-03` Approval (day-grouped today+future, max 5/day, detail sheet, Terima/Tolak).
+- [ ] `LDR-03` Task (day-grouped today+future, max 5/day, detail sheet, Terima/Tolak).
 - [ ] `LDR-04` Iuran (status/month/year filters).
 - [ ] `LDR-05` Data Warga (`ResidentID` generation + registered list).
 - [ ] `LDR-06` Serah Terima Kas sheet (nominal + photo proof).
 - [ ] `LDR-07` Analytic (3 sub-tabs).
 - [ ] `LDR-08` Profil.
 
-### 4.4 Collector (`apps/collector`) — tabs: Dashboard, Scan QRIS, Analytic
+### 4.4 Collector (`apps/collector`) — tabs: Dashboard, Task, Scan QRIS, Analytic
 - [ ] `COL-01` Scan `CollectorID` login.
 - [ ] `COL-02` Dashboard (2-column KPI, today's approved pickups, scan proof list + filters,
       deposit confirmation banner).
 - [ ] `COL-03` Scan QRIS `01 Mulai` (AreaID + live photo) / `02 Selesai`
-      (AreaID + live photo + volume enum).
+      (AreaID + live photo + volume enum `small`/`medium`/`large`/`extraLarge`).
 - [ ] `COL-04` Konfirmasi Setoran Kas sheet (nominal + proof → confirm).
 - [ ] `COL-05` Analytic.
 - [ ] `COL-06` Profil.
+- [ ] `COL-07` Task list (today's assigned pickups, detail, cancel with reason).
 
 ### Exit criteria
 Each app runs independently on mock data, follows its Figma-derived tab structure, and passes
@@ -288,11 +290,14 @@ Definition of done for every feature:
 
 ## 11. Risks & Notes
 
-- **Figma PDFs are flattened**: exact hex/font values are `[ESTIMATED]` (see `OQ-008`); design
+- **Figma exports are flattened**: exact hex/font values are `[ESTIMATED]` (see `OQ-008`); design
   tokens may need fine-tuning later.
 - **Camera/QR hardware**: real scanning and live photo proof need a physical device; use
   abstractions + fakes in tests.
 - **Cross-role state in MVP**: apps are independent executables without a backend; transitions are
   verified through shared deterministic tests, not live synchronization (`architecture.md` §5.3).
 - **"QRIS" naming**: UI copy follows Figma (`QRIS`) per `OQ-009` even though it is a QR code.
+- **Design/spec reconciliation**: the PNG/Figma conflicts resolved on 10 Dec 2026 are recorded in
+  `docs/open-questions.md` (`OQ-010`–`OQ-014`). Check them before implementing navigation, resident
+  forms, or volume input.
 - **Dark mode** is deferred; only the scanner overlay is dark in MVP.

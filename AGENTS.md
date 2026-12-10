@@ -56,7 +56,7 @@ Follow the strict unidirectional dependency graph defined in `docs/architecture/
 - **Theme**: Follow `DESIGN.md` strictly—Deep Forest Teal (`#0D6E5B` / `#094D40`), Light Mode primary, `#FFFFFF` cards with `1px` `#E5E7EB` borders, minimal shadows.
 - **UI States**: Every async screen must handle **Loading**, **Empty**, **Error**, and **Success/Populated** states.
 - **Accessibility**: Minimum touch target `44pt` (iOS) / `48dp` (Android); never rely on color alone for status (always include text labels).
-- **Language**: UI copy is in **Indonesian** matching the Figma references (`Dashboard`, `Analytic`, `Iuran`, `Pengajuan`, `Scan QRIS`, etc.).
+- **Language**: UI copy is in **Indonesian** matching the Figma references (`Dashboard`, `Analytic`, `Iuran`, `Pengajuan`, `Scan QRIS`, etc.). Documentation and code (identifiers, comments, commit messages) use **English**.
 
 ---
 

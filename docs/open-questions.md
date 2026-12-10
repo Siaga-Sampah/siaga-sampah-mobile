@@ -1,6 +1,6 @@
 # Open Questions, Conflicts & Approved Decisions
 
-> This document tracks all conflicts identified between `Laporan_Konsep.pdf` and the Figma-exported PDFs, along with their **stakeholder-approved resolutions** for MVP.
+> This document tracks all conflicts identified between `Laporan_Konsep.pdf` and the Figma exports in `docs/reference/`, along with their **stakeholder-approved resolutions** for MVP.
 
 ---
 
@@ -15,21 +15,26 @@
   - **Leader** scans `AreaID` to sign in (auto-bound to Area), sets own Name in Profile, places `AreaID` physically in the RT, and generates unassigned **`ResidentID`** (UUID QR) for offline resident onboarding.
   - **Collector** scans `CollectorID` to sign in (auto-bound to Area) and sets own Name in Profile.
   - **Resident** scans `ResidentID` to sign in (auto-bound to Area), then inputs their own **Name & Block/Address**, which automatically adds them to Leader's Resident List.
+  - **Figma deviation**: the `Role_Administrator` design shows Ketua RT fields (`Jenis Role`, `NIK KTP`, `Nama`) inside `Tambah Data RT`. This is intentionally **ignored**: `FR-ADMIN-002` remains the source of truth and Area creation only captures `RT No`, `RW No`, `Kelurahan`, `Kecamatan`, and `City`.
 
 ### `OQ-003` — Collector Photo Proof & Volume Categorization — **RESOLVED**
 - **Decision**:
   - `01 Mulai`: Scan `AreaID` QR + **Live Camera Photo** (`Foto Gerobak Awal`, gallery disabled).
-  - `02 Selesai`: Scan `AreaID` QR + **Live Camera Photo** (`Foto Hasil Angkut`, gallery disabled) + **Estimated Volume Enum** (`Small`, `Medium`, `Large` based on vehicle/load category, replacing raw `kg` weight input).
+  - `02 Selesai`: Scan `AreaID` QR + **Live Camera Photo** (`Foto Hasil Angkut`, gallery disabled) + **Estimated Volume Enum** based on vehicle/load category, replacing raw `kg` weight input:
+    - `small` = Tong 120 L (`0,12 m³`)
+    - `medium` = Gerobak Sedang 320 L (`0,32 m³`)
+    - `large` = Gerobak Besar 450 L (`0,45 m³`)
+    - `extraLarge` = Mobil Bak 800 L (`0,80 m³`)
 
-### `OQ-004` — Pickup Approval & H-1 / 5-per-Day Quota — **RESOLVED**
+### `OQ-004` — Pickup Task & H-1 / 5-per-Day Quota — **RESOLVED**
 - **Decision**:
   - **Resident**: Enforce **H-1 minimum date** and max **5 requests/day** per RT on `Pengajuan`.
-  - **Leader**: Owns standalone **Pickup Approval** menu (`Approval`), displaying requests grouped by day (**Today & Future** only; past hidden), tap to view detail -> **Approve / Reject**.
+  - **Leader**: Owns standalone **Pickup Task** menu (`Task`), displaying requests grouped by day (**Today & Future** only; past hidden), tap to view detail -> **Approve / Reject**.
   - **Collector**: Displays **Today's approved** pickup requests only (past & future hidden).
 
 ### `OQ-005` — Dues Payment & Cash Deposit Handover — **RESOLVED**
 - **Decision**:
-  - **Cash (`Tunai`) only** for MVP (`Transfer Bank` hidden/disabled on Resident `Pembayaran`).
+  - **Cash (`Tunai`) only** for MVP. `Transfer Bank` is **shown but disabled** on Resident `Pembayaran` with a “belum aktif pada prototipe” note (matching the Figma design); it becomes active in a later feature.
   - **Resident -> Leader**: Leader confirms resident cash payments (`Konfirmasi Lunas` / `Tolak`).
   - **Leader -> Collector**: Include simple **Cash Deposit Handover** (`Serah Terima Kas`: Leader inputs nominal + photo proof -> `MENUNGGU_KONFIRMASI`; Collector taps 1-tap `Konfirmasi Setoran` -> `SELESAI_DISETOR`).
 
@@ -44,14 +49,36 @@
 ## 2. Minor Remaining Items (Non-Blocking for MVP)
 
 ### `OQ-008` — Exact Hex Colors & Font Family
-- Figma PDFs are flattened visual exports without CSS/token metadata. All hex colors (`#0D6E5B`, `#094D40`, `#F4F7F6`, etc.) and font family in `DESIGN.md` are marked `[ESTIMATED]`.
+- Figma exports are flattened visual outputs without CSS/token metadata. All hex colors (`#0D6E5B`, `#094D40`, `#F4F7F6`, etc.) and font family in `DESIGN.md` are marked `[ESTIMATED]`.
 - **Action**: Proceed with `[ESTIMATED]` tokens in `packages/design_system` for MVP; fine-tune later if raw Figma tokens are exported.
 
 ### `OQ-009` — "QRIS" Label vs "QR Code"
 - Figma labels login and checkpoint QR codes as `QRIS`. Keep UI copy aligned with Figma (`QRIS`) unless stakeholder requests renaming to `QR Code` later.
+- **Update**: all QR-related copy uses **`QRIS`**. `ARIS` seen in some extracted labels is not a separate product term and must not be used in UI or documentation.
 
 ---
 
-## 3. Architectural Assumptions (MVP)
+## 3. Design Reconciliation Decisions (Resolved)
+
+### `OQ-010` — Collector `Task` Navigation Tab
+- **Decision**: Collector bottom navigation has **4 items**: `Dashboard` | `Task` | `Scan QRIS` | `Analytic`.
+- The `Task` tab lists today's assigned/approved pickups, task detail, and cancellation; `Scan QRIS` remains the two-stage field execution flow.
+
+### `OQ-011` — Leader `Approval` Tab Renamed to `Task`
+- **Decision**: the Leader tab previously documented as `Approval` is named **`Task`**. The screen remains the standalone day-grouped pickup task menu (`LDR-03`).
+
+### `OQ-012` — Resident Data Fields in Leader's `Data Warga`
+- **Decision**: adding/editing a resident captures **`Nama`**, **`Jumlah Keluarga`**, and **`Alamat`** only.
+- `NIK KK`, `No HP`, and `Jenis Role` are **not** captured in the MVP form. Additional fields may be added later.
+
+### `OQ-013` — Analytic Prediction Widget
+- **Decision**: the prediction widget (`Prediksi Des 2026`, trend line) is **optional** for MVP. It is shown as a UI widget using mock values, but its calculation is not a mandatory requirement.
+
+### `OQ-014` — Language Convention
+- **Decision**: documentation and code (identifiers, comments, commit messages) use **English**; end-user UI copy uses **Indonesian**, matching the Figma references. Example: the admin login field is documented as “Username or Email”, while the app shows “Username atau Email”.
+
+---
+
+## 4. Architectural Assumptions (MVP)
 1. **Cross-Role Mock Data**: Because the 4 apps run as independent executables without a backend in MVP, each app boots with realistic seeded Indonesian mock data (`RT 03 / RW 02 · Kel. Melati`, etc.). Cross-role transitions are verified deterministically via shared tests in `packages/shared`.
 2. **Dark Mode Deferred**: Light Mode is implemented per Figma; Dark Mode tokens in `DESIGN.md` remain structural placeholders.

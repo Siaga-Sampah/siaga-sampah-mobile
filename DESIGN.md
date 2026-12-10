@@ -1,6 +1,6 @@
 # DESIGN.md
 
-> **Adaptation Note**: This document preserves the structural template of the baseline `DESIGN.md` and adapts theme tokens, colors, and component styling based on visual inspection of the four Figma-exported PDFs (`Role_Administrator.pdf`, `Role_Ketua-RT.pdf`, `Role_Petugas.pdf`, `Role_Warga.pdf`).  
+> **Adaptation Note**: This document preserves the structural template of the baseline `DESIGN.md` and adapts theme tokens, colors, and component styling based on visual inspection of the four Figma exports in `docs/reference/` (`Role_Admin.png`, `Role_Collector.png`, `Role_Leader.png`, `Role_Resident.png`).  
 > Values derived from visual inspection without raw Figma JSON/CSS inspector output are marked `[ESTIMATED]` with confidence level and evidence.
 
 ## 1. Design Principles
@@ -27,13 +27,13 @@
 * Success (Text / Pill Bg): `#047857` / `#D1FAE5` `[ESTIMATED — High confidence; observed on "Aktif", "Lunas", "Selesai", "Terkonfirmasi", "Diterima" pills]`
 * Warning (Text / Pill Bg): `#B45309` / `#FEF3C7` `[ESTIMATED — High confidence; observed on "Menunggu", "Proses", "Ditinjau", "Hampir lunas" pills and amber info callout boxes]`
 * Error (Text / Pill Bg): `#DC2626` / `#FEE2E2` `[ESTIMATED — High confidence; observed on "Belum", "Ditolak", "Hapus", "6 KK belum", and destructive action icons]`
-* Info / Scheduled (Text / Pill Bg): `#0369A1` / `#E0F2FE` `[ESTIMATED — Medium confidence; observed on "Terjadwal" status badge in Role_Warga.pdf]`
+* Info / Scheduled (Text / Pill Bg): `#0369A1` / `#E0F2FE` `[ESTIMATED — Medium confidence; observed on "Terjadwal" status badge in Role_Resident.png]`
 
 ### 2.2 Dark Mode & Scanner Overlay
 
 > **Figma Evidence Note**: None of the four role PDFs include a general Dark Mode theme. The baseline Dark Mode tokens below are **retained as structural placeholders (deferred)**, while the **QR Scanner Overlay** (`Scan QRIS Login`, `Scan QRIS · Mulai`) uses a dedicated dark surface in all role apps.
 
-* Scanner Overlay Background: `#0B2E26` `[ESTIMATED — High confidence; dark forest-teal camera backdrop in Role_Ketua-RT.pdf, Role_Petugas.pdf, Role_Warga.pdf]`
+* Scanner Overlay Background: `#0B2E26` `[ESTIMATED — High confidence; dark forest-teal camera backdrop in Role_Leader.png, Role_Collector.png, Role_Resident.png]`
 * Deferred Dark Mode Placeholders (not in MVP Figma):
   * Primary: `#34D399` `[INFERRED from baseline structure]`
   * Background: `#0B0F14`
@@ -119,9 +119,9 @@ Base unit: 4
 * Bottom navigation (white surface, top `1px` border, active icon + label in Primary `#0D6E5B` with soft tint highlight)
 * Max 5 items:
   * `apps/admin`: 3 items (`Dashboard`, `Analytic`, `Profil`)
-  * `apps/leader`: 5 items (`Dashboard`, `Approval`, `Iuran`, `Data Warga`, `Analytic`) — `Profil` accessible from header
+  * `apps/leader`: 5 items (`Dashboard`, `Task`, `Iuran`, `Data Warga`, `Analytic`) — `Profil` accessible from header
   * `apps/resident`: 4 items (`Dashboard`, `Pengajuan`, `Pembayaran`, `History`) — `Profil` accessible from header
-  * `apps/collector`: 3 items (`Dashboard`, `Scan QRIS`, `Analytic`) — `Profil` accessible from header
+  * `apps/collector`: 4 items (`Dashboard`, `Task`, `Scan QRIS`, `Analytic`) — `Profil` accessible from header
 * Icons + label
 
 ### Stack & Modals
@@ -258,12 +258,12 @@ Dark mode (if enabled later):
 
 ### 15.2 Role-Specific Variations
 * **Admin**: Username/Password login screen (`admin`/`admin` MVP); 3 bottom tabs (`Dashboard`, `Analytic`, `Profil`); `+` FAB on Dashboard for Area creation (`AreaID` + `CollectorID` QR generation).
-* **Ketua RT (Leader)**: 5 bottom tabs (`Dashboard`, `Approval`, `Iuran`, `Data Warga`, `Analytic`); day-grouped Pickup Approval menu (Today & Future, max 5/day); simple Cash Deposit Handover sheet (`Serah Terima Kas`); unassigned `ResidentID` QR generator in `Data Warga`; 3-tab `Analytic`.
-* **Warga (Resident)**: 4 bottom tabs; 4-step horizontal progress stepper on Dashboard; H-1 + 5-slot/day quota feedback on `Pengajuan`; Cash-only `Pembayaran` (`Transfer Bank` hidden/disabled for MVP).
-* **Petugas (Collector)**: 3 bottom tabs (`Dashboard`, `Scan QRIS`, `Analytic`); 2-column KPI card; Today-only approved pickups; 2-step `Scan QRIS` (`01 Mulai`, `02 Selesai`) followed by live-camera Photo Proof (gallery disabled) and Volume Enum (`Small`, `Medium`, `Large`) selector; 1-tap Cash Handover confirmation.
+* **Ketua RT (Leader)**: 5 bottom tabs (`Dashboard`, `Task`, `Iuran`, `Data Warga`, `Analytic`); day-grouped Pickup Task menu (Today & Future, max 5/day); simple Cash Deposit Handover sheet (`Serah Terima Kas`); unassigned `ResidentID` QR generator in `Data Warga`; 3-tab `Analytic`.
+* **Warga (Resident)**: 4 bottom tabs; 4-step horizontal progress stepper on Dashboard; H-1 + 5-slot/day quota feedback on `Pengajuan`; Cash-only `Pembayaran` (`Transfer Bank` shown but disabled for MVP).
+* **Petugas (Collector)**: 4 bottom tabs (`Dashboard`, `Task`, `Scan QRIS`, `Analytic`); 2-column KPI card; Today-only approved pickups; 2-step `Scan QRIS` (`01 Mulai`, `02 Selesai`) followed by live-camera Photo Proof (gallery disabled) and Volume Enum (`Small`, `Medium`, `Large`, `Extra Large`) selector; 1-tap Cash Handover confirmation.
 * **All Roles**: Simple `Profil` screen (Role badge, Name, Area info, Logout) using standard `DESIGN.md` card/list conventions.
 
 ### 15.3 Visual Inconsistencies & Unresolved Design Decisions
-1. **Color Palette Shift**: Baseline `DESIGN.md` used `#3B82F6` blue and included Dark Mode; Figma PDFs use Forest Teal and Light Mode only. *(Resolved in favor of Figma; Dark Mode marked deferred).*
-2. **Simple `Profil` Screen & MVP Additions**: `Profil` (all 4 roles), Collector Photo Proof + Volume Enum, Leader Day-Grouped Pickup Approval, and Cash Deposit Handover use existing `DESIGN.md` card, bottom-sheet, and button tokens.
+1. **Color Palette Shift**: Baseline `DESIGN.md` used `#3B82F6` blue and included Dark Mode; the Figma exports use Forest Teal and Light Mode only. *(Resolved in favor of Figma; Dark Mode marked deferred).*
+2. **Simple `Profil` Screen & MVP Additions**: `Profil` (all 4 roles), Collector Photo Proof + Volume Enum, Leader Day-Grouped Pickup Task, and Cash Deposit Handover use existing `DESIGN.md` card, bottom-sheet, and button tokens.
 3. **Exact Hex & Font Metadata**: Exact hex codes and font family names cannot be extracted from flattened PDF text; values above are `[ESTIMATED]` from visual inspection.

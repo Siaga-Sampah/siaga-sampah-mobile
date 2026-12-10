@@ -3,7 +3,7 @@
 > **Project**: Siaga Sampah — *Sistem Manajemen & Pelaporan Kebersihan Lingkungan (SMPKL)*  
 > **Target Platform**: Flutter Modular Monorepo (4 independent mobile apps: Collector, Leader, Resident, Admin)  
 > **MVP Data Mode**: Mock Data via Repository Pattern (architected for future Cloud/REST API integration)  
-> **Primary Sources**: `Laporan_Konsep.pdf` (v2.0, pp. 1–5), `Role_Administrator.pdf`, `Role_Ketua-RT.pdf`, `Role_Petugas.pdf`, `Role_Warga.pdf`, and **Approved Stakeholder Decisions** (logged in `docs/open-questions.md`).
+> **Primary Sources**: `docs/concept/Laporan_Konsep.pdf` (v2.0, pp. 1–5), Figma exports in `docs/reference/` (`Role_Admin.png`, `Role_Collector.png`, `Role_Leader.png`, `Role_Resident.png`), and **Approved Stakeholder Decisions** (logged in `docs/open-questions.md`).
 
 ---
 
@@ -16,14 +16,14 @@ Siaga Sampah (SMPKL) is a micro-scale public service digitalization system for n
 The system covers:
 - **Role-separated mobile applications** for four actors: Administrator (`admin`), Ketua RT (`leader`), Warga (`resident`), and Petugas (`collector`).
 - **Area & QR-based onboarding**: Admin creates Areas (`AreaID` & `CollectorID` UUID QR codes); Leader scans `AreaID` to sign in and generates `ResidentID` (UUID QR) for offline resident onboarding.
-- **Waste collection tracking**: Start/Finish `AreaID` QR scans paired with **live camera photo proof** (gallery disabled) and **estimated volume categorization** (`Small`, `Medium`, `Large`).
+- **Waste collection tracking**: Start/Finish `AreaID` QR scans paired with **live camera photo proof** (gallery disabled) and **estimated volume categorization** (`Small`, `Medium`, `Large`, `Extra Large`).
 - **Additional/event pickup requests**: Resident submits requests (H-1 rule, max 5 requests/day per RT); Leader approves/rejects via a day-grouped standalone menu (Today & Future); Collector views **Today's approved** requests only.
 - **Cash-only sanitation dues (*iuran*) & deposit handover**: Resident pays cash to Leader -> Leader confirms `Lunas` -> Leader hands over cash deposit to Collector (`MENUNGGU_KONFIRMASI` + photo proof) -> Collector confirms `SELESAI_DISETOR`.
 - **Operational & financial analytics** at RT level (Leader, Collector) and cross-RT level (Admin).
 - **Simple Profile screen** across all 4 apps (role label, name, area info, logout).
 
 **Out of Scope (MVP)**:
-- Bank transfer (`Transfer Bank` hidden/disabled) and payment gateway integration.
+- Bank transfer (`Transfer Bank` shown but disabled) and payment gateway integration.
 - Live backend server / Firebase deployment (MVP uses realistic seeded mock repositories).
 - Multi-collector assignment UI (schema supports `List<String> collectorIds`, MVP issues 1 `CollectorID` per Area).
 - Hardware IoT sensors (`Laporan_Konsep.pdf`, p. 2).
@@ -48,17 +48,17 @@ The system covers:
 ### 2.2 Ketua RT / Leader (`apps/leader`)
 - **Responsibilities**: Scan `AreaID` to sign in (auto-assigned to Area) and set own Name in Profile; place `AreaID` physically in the RT; generate unassigned `ResidentID` (UUID QR) for offline resident onboarding; view Residents who have scanned & registered; approve/reject day-grouped pickup requests (Today & Future, max 5/day); confirm resident cash dues (`Lunas` / `Tolak`); submit cash deposit handover to Collector; view RT analytics.
 - **Restrictions**: Scoped strictly to own Area. Past pickup requests are hidden.
-- **Navigation**: Auth (`Login Ketua RT` -> `Scan AreaID`) -> Main Tabs: `Dashboard` | `Approval` (`Task`) | `Iuran` | `Data Warga` | `Analytic` (+ `Profil` accessible from header/menu).
+- **Navigation**: Auth (`Login Ketua RT` -> `Scan AreaID`) -> Main Tabs: `Dashboard` | `Task` | `Iuran` | `Data Warga` | `Analytic` (+ `Profil` accessible from header/menu).
 
 ### 2.3 Warga / Resident (`apps/resident`)
 - **Responsibilities**: Scan `ResidentID` to sign in (auto-assigned to Area) and input own Name & Block/Address on first setup; submit additional/event pickup requests (H-1 constraint, max 5/day per RT); track request progress; view cash payment instructions (`Tunai`) and payment history/receipts; manage own simple Profile.
-- **Restrictions**: `Transfer Bank` hidden/disabled in MVP; cannot view other residents' data.
+- **Restrictions**: `Transfer Bank` is shown but disabled in MVP; cannot view other residents' data.
 - **Navigation**: Auth (`Login Warga` -> `Scan ResidentID` -> `Lengkapi Profil` if first time) -> Main Tabs: `Dashboard` | `Pengajuan` | `Pembayaran` | `History` (+ `Profil` accessible from header/menu).
 
 ### 2.4 Petugas / Collector (`apps/collector`)
-- **Responsibilities**: Scan `CollectorID` to sign in (auto-assigned to Area) and set own Name in Profile; scan `AreaID` at `01 Mulai` (+ live camera arrival photo) and `02 Selesai` (+ live camera clean-site photo + Volume Enum `Small`/`Medium`/`Large`); view **Today's approved** pickup requests only; confirm cash deposit handovers from Leader (`SELESAI_DISETOR`); view Collector analytics.
+- **Responsibilities**: Scan `CollectorID` to sign in (auto-assigned to Area) and set own Name in Profile; scan `AreaID` at `01 Mulai` (+ live camera arrival photo) and `02 Selesai` (+ live camera clean-site photo + Volume Enum `Small`/`Medium`/`Large`/`Extra Large`); view **Today's approved** pickup requests only; confirm cash deposit handovers from Leader (`SELESAI_DISETOR`); view Collector analytics.
 - **Restrictions**: Ultra-minimalist task-oriented UI; gallery upload disabled on photo proof; no past or future pickup requests shown.
-- **Navigation**: Auth (`Login Petugas` -> `Scan CollectorID`) -> Main Tabs: `Dashboard` | `Scan QRIS` | `Analytic` (+ `Profil` accessible from header/menu, plus `Notifikasi` / `Setoran` access).
+- **Navigation**: Auth (`Login Petugas` -> `Scan CollectorID`) -> Main Tabs: `Dashboard` | `Task` | `Scan QRIS` | `Analytic` (+ `Profil` accessible from header/menu, plus `Notifikasi` / `Setoran` access).
 
 ---
 
@@ -77,7 +77,7 @@ The system covers:
 | ID | Requirement |
 | :--- | :--- |
 | `FR-ADMIN-001` | Display KPI summary (`Jumlah RT`, `Ketua RT Aktif`, `Total Warga`) and searchable Area list. |
-| `FR-ADMIN-002` | Create/Edit/Delete **Area** with fields: `RT No`, `RW No`, `Kelurahan` (Sub-District), `Kecamatan` (District), and `City` (no Leader/Collector name required). |
+| `FR-ADMIN-002` | Create/Edit/Delete **Area** with fields: `RT No`, `RW No`, `Kelurahan` (Sub-District), `Kecamatan` (District), and `City` (no Leader/Collector name required). *The Ketua RT fields shown in the Figma design are intentionally excluded (see `OQ-002`).* |
 | `FR-ADMIN-003` | Upon saving an Area, automatically generate UUID-based **`AreaID`** QR code and **`CollectorID`** QR code (1 in MVP; data model supports multiple collectors). Allow viewing/regenerating QRs. |
 | `FR-ADMIN-004` | View cross-RT `Operasional` analytics (collection counts, estimated volume summary, per-RT performance) and `Setoran RT` cash recapitulation. |
 
@@ -85,18 +85,18 @@ The system covers:
 | ID | Requirement |
 | :--- | :--- |
 | `FR-LEADER-001` | Display Dashboard KPIs (`Perlu konfirmasi`, `Sudah lunas`, `Terkumpul`), pending resident cash payment confirmations (`Konfirmasi Lunas` / `Tolak`), and quick access to `AreaID` operational QR & `Serah Terima Kas` (Cash Handover). |
-| `FR-LEADER-002` | Generate unassigned **`ResidentID`** (UUID QR code) without pre-entering Resident Name or Address. Display list of Residents who have signed in via `ResidentID` (`Data Warga`). |
-| `FR-LEADER-003` | Standalone **Pickup Approval** menu (`Approval` / `Task`): display pickup requests grouped by day for **Today & Future** only (past requests hidden), enforce/display max **5 requests/day** per RT, view detail, and **Approve (`Terima`)** or **Reject (`Tolak`)**. |
+| `FR-LEADER-002` | Generate unassigned **`ResidentID`** (UUID QR code) without pre-entering Resident Name or Address. Display list of Residents who have signed in via `ResidentID` (`Data Warga`), and allow editing a resident's **`Nama`**, **`Jumlah Keluarga`**, and **`Alamat`** only (no `NIK KK` / `No HP` in MVP). |
+| `FR-LEADER-003` | Standalone **Pickup Task** menu (`Task`): display pickup requests grouped by day for **Today & Future** only (past requests hidden), enforce/display max **5 requests/day** per RT, view detail, and **Approve (`Terima`)** or **Reject (`Tolak`)**. |
 | `FR-LEADER-004` | Monitor monthly RT cash dues (`Iuran`) with status (`Semua`, `Belum`, `Lunas`), month, and year filters. |
 | `FR-LEADER-005` | Submit **Cash Deposit Handover** (`Serah Terima Kas`) to Collector: input nominal amount and attach photo proof -> status becomes `MENUNGGU_KONFIRMASI`. |
-| `FR-LEADER-006` | View RT `Analytic` (`Iuran Bulanan`, `Pengambilan`, `Volume Sampah` estimation & composition). |
+| `FR-LEADER-006` | View RT `Analytic` (`Iuran Bulanan`, `Pengambilan`, `Volume Sampah` estimation & composition). The prediction widget (next-month estimate / trend) is optional for MVP and may use mock values. |
 
 ### 3.4 Warga / Resident Features (`RESIDENT`)
 | ID | Requirement |
 | :--- | :--- |
 | `FR-RESIDENT-001` | Display Dashboard KPIs (`Total pengajuan`, `Dalam proses`, `Selesai`), approval notification banner, active request stepper (`Diajukan -> Ditinjau -> Terjadwal -> Selesai`), and `Buat pengajuan baru` CTA. |
 | `FR-RESIDENT-002` | Submit additional/event pickup request (`Pengajuan`) with **H-1 minimum date** validation (cannot select today/past) and **5 requests/day per RT quota** check (reject/disable when daily quota is full). |
-| `FR-RESIDENT-003` | View monthly sanitation dues (`Pembayaran`) with **Cash (`Tunai`) only** (`Transfer Bank` hidden/disabled for MVP) and 3-step cash payment instructions. |
+| `FR-RESIDENT-003` | View monthly sanitation dues (`Pembayaran`) with **Cash (`Tunai`) only** (`Transfer Bank` shown but disabled for MVP) and 3-step cash payment instructions. |
 | `FR-RESIDENT-004` | View `History Pembayaran` (cash transactions) with year filter and `Detail Pembayaran` (`Download Struk Pembayaran`). |
 
 ### 3.5 Petugas / Collector Features (`COLLECTOR`)
@@ -104,9 +104,10 @@ The system covers:
 | :--- | :--- |
 | `FR-COLLECTOR-001` | Display Dashboard KPIs (`Bukti scan`, `Volume Terangkut` / scan summary), **Today's approved** pickup requests banner/list (no past or future requests), and `Daftar bukti scan` with date/status filters. |
 | `FR-COLLECTOR-002` | Perform **`01 Mulai`** task validation: scan `AreaID` QR + capture **live camera photo** of cart on arrival (`Foto Gerobak Awal`, gallery disabled) -> status `Proses`. |
-| `FR-COLLECTOR-003` | Perform **`02 Selesai`** task validation: scan `AreaID` QR + capture **live camera photo** of clean site (`Foto Hasil Angkut`, gallery disabled) + select **Estimated Volume Enum** (`Small`, `Medium`, `Large` based on vehicle/load capacity) -> status `Selesai`. |
+| `FR-COLLECTOR-003` | Perform **`02 Selesai`** task validation: scan `AreaID` QR + capture **live camera photo** of clean site (`Foto Hasil Angkut`, gallery disabled) + select **Estimated Volume Enum** (`Small` = 120 L, `Medium` = 320 L, `Large` = 450 L, `Extra Large` = 800 L) -> status `Selesai`. |
 | `FR-COLLECTOR-004` | View pending **Cash Deposit Handover** (`MENUNGGU_KONFIRMASI`) from Leader (nominal + photo proof) and tap simple **Confirm (`Konfirmasi Setoran`)** -> locks status to `SELESAI_DISETOR`. |
 | `FR-COLLECTOR-005` | View Collector `Analytic` (`Iuran Bulanan`, `Pengambilan` summary & period filters). |
+| `FR-COLLECTOR-006` | View the `Task` tab: today's assigned/approved pickup tasks with detail and cancellation (cancellation requires a reason). |
 
 ---
 
@@ -152,11 +153,11 @@ sequenceDiagram
 stateDiagram-v2
     [*] --> Ready: Scheduled / Approved Today
     Ready --> InProgress: 01 Mulai: Scan AreaID QR\n+ Live Camera Photo (Arrival)
-    InProgress --> Completed: 02 Selesai: Scan AreaID QR\n+ Live Camera Photo (Clean Site)\n+ Volume Enum (Small/Medium/Large)
+    InProgress --> Completed: 02 Selesai: Scan AreaID QR\n+ Live Camera Photo (Clean Site)\n+ Volume Enum (Small/Medium/Large/Extra Large)
     Completed --> [*]
 ```
 
-### 5.3 Pickup Request & Approval (H-1, Max 5/Day)
+### 5.3 Pickup Request & Task Approval (H-1, Max 5/Day)
 ```mermaid
 sequenceDiagram
     actor Resident as Warga
@@ -164,7 +165,7 @@ sequenceDiagram
     actor Collector as Petugas
 
     Resident->>Leader: Submit Pengajuan (Date >= H+1, Quota < 5/day)
-    Note over Leader: Standalone Approval Menu\n(Grouped by Day: Today & Future)
+    Note over Leader: Standalone Task Menu\n(Grouped by Day: Today & Future)
     alt Approved
         Leader->>Resident: Terima -> Status: Terjadwal
         Leader-->>Collector: Visible on Collector Today's List (on target day)
@@ -205,7 +206,7 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- | :--- |
 | `LDR-01` | Login & Scan `AreaID` | Scan `AreaID` QR to sign in & bind Area | App Launch | Default, Scanning, Error |
 | `LDR-02` | Dashboard | KPI summary, Resident cash confirmations (`Konfirmasi Lunas`/`Tolak`), `AreaID` QR viewer, `Serah Terima Kas` trigger | Tab `Dashboard` | Loading, Populated, Empty |
-| `LDR-03` | Pickup Approval (Standalone Menu) | Day-grouped pickup requests (Today & Future, max 5/day), detail sheet, `Terima` / `Tolak` | Tab `Approval` (`Task`) | Loading, Populated, Empty |
+| `LDR-03` | Pickup Task (Standalone Menu) | Day-grouped pickup requests (Today & Future, max 5/day), detail sheet, `Terima` / `Tolak` | Tab `Task` | Loading, Populated, Empty |
 | `LDR-04` | Iuran | Monthly RT cash dues list with status/month/year filters | Tab `Iuran` | Loading, Populated, Filtered |
 | `LDR-05` | Data Warga | Generate unassigned `ResidentID` QR & view registered residents | Tab `Data Warga` | Loading, Populated, Empty |
 | `LDR-06` | Serah Terima Kas (Sheet) | Input deposit nominal + photo proof for Collector confirmation | Dashboard action | Default, Submitting, `MENUNGGU_KONFIRMASI` |
@@ -219,7 +220,7 @@ sequenceDiagram
 | `RES-02` | Lengkapi Data Warga (First Login) | Input Resident Name & Block/Address after first scan | Post-scan (if profile incomplete) | Default, Validation Error |
 | `RES-03` | Dashboard | KPI summary, approval banner, 4-step progress stepper, `Buat pengajuan baru` | Tab `Dashboard` | Loading, Populated, Empty |
 | `RES-04` | Pengajuan | Event pickup form with H-1 date rule & 5/day quota feedback | Tab `Pengajuan` | Default, Quota Full Error, Submitting |
-| `RES-05` | Pembayaran (Cash Only) | Monthly bill (`Rp25.000`) + 3-step `Tunai` instructions (`Transfer Bank` hidden) | Tab `Pembayaran` | Unpaid, Paid |
+| `RES-05` | Pembayaran (Cash Only) | Monthly bill (`Rp25.000`) + 3-step `Tunai` instructions (`Transfer Bank` shown but disabled) | Tab `Pembayaran` | Unpaid, Paid |
 | `RES-06` | History & Detail Pembayaran | Cash payment history + receipt download | Tab `History` | Loading, Populated, Empty |
 | `RES-07` | Profil | Simple role label (`Warga`), editable Name & Address, Area info, Logout | Header / Menu | Default, Editing |
 
@@ -228,7 +229,8 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- | :--- |
 | `COL-01` | Login & Scan `CollectorID` | Scan `CollectorID` QR to sign in | App Launch | Default, Scanning, Error |
 | `COL-02` | Dashboard | 2-col KPI, **Today's approved** pickup requests, `Daftar bukti scan` + filters, `Setoran Kas` confirmation banner | Tab `Dashboard` | Loading, Populated, Empty |
-| `COL-03` | Scan QRIS (`01 Mulai` / `02 Selesai`) | Select stage -> Scan `AreaID` QR -> Live camera photo (no gallery) -> Volume Enum (`Small`/`Medium`/`Large`) on `Selesai` | Tab `Scan QRIS` | Stage Select, Scanning, Camera Proof, Volume Select |
+| `COL-03` | Scan QRIS (`01 Mulai` / `02 Selesai`) | Select stage -> Scan `AreaID` QR -> Live camera photo (no gallery) -> Volume Enum (`Small`/`Medium`/`Large`/`Extra Large`) on `Selesai` | Tab `Scan QRIS` | Stage Select, Scanning, Camera Proof, Volume Select |
 | `COL-04` | Konfirmasi Setoran Kas (Sheet) | View Leader nominal + photo proof -> 1-tap `Konfirmasi Setoran` (`SELESAI_DISETOR`) | Dashboard banner | Pending, Confirmed |
 | `COL-05` | Analytic | `Iuran Bulanan` & `Pengambilan` summary | Tab `Analytic` | Loading, Populated |
 | `COL-06` | Profil | Simple role label (`Petugas`), editable Name, Area info, Logout | Header / Menu | Default, Editing |
+| `COL-07` | Task List | Today's assigned/approved pickup tasks, task detail, cancel task with reason | Tab `Task` | Loading, Populated, Empty |

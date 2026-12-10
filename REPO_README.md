@@ -9,7 +9,7 @@ Siaga Sampah replaces informal coordination and manual paper ledgers with struct
 ## Core Features
 
 - **QR-Based Onboarding & Access**: Area (`AreaID`), Collector (`CollectorID`), and Resident (`ResidentID`) UUID QR codes for fast, low-friction setup.
-- **Verified Waste Collection**: Start and finish `AreaID` QR scans paired with live camera photo proof and estimated volume categorization (`Small`, `Medium`, `Large`).
+- **Verified Waste Collection**: Start and finish `AreaID` QR scans paired with live camera photo proof and estimated volume categorization (`Small` = 120 L, `Medium` = 320 L, `Large` = 450 L, `Extra Large` = 800 L).
 - **Additional Pickup Requests**: Residents submit event/extra pickup requests (H-1 rule, up to 5 requests/day per RT) with Leader approval and Collector daily task views.
 - **Sanitation Dues (*Iuran*) Transparency**: End-to-end cash dues tracking from Resident payment confirmation (`Lunas`) to Leader-to-Collector cash deposit handover (`SELESAI_DISETOR`).
 - **Operational & Financial Analytics**: Per-RT and cross-RT insights on collection performance, waste volume, and monthly dues.
