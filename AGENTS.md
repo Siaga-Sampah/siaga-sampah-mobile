@@ -70,6 +70,7 @@ Follow the strict unidirectional dependency graph defined in `docs/architecture/
 ## 8. Development Workflow & Restrictions
 - Before implementing new features, read `docs/requirements/requirements.md`, `docs/architecture/architecture.md`, `DESIGN.md`, and `docs/open-questions.md`.
 - Run `melos bootstrap`, `melos run analyze`, and `melos run test` after package or dependency changes.
+- Always update the affected package's `CHANGELOG.md` when changing that package.
 - **Restrictions**:
   - Do NOT create circular dependencies or a single monolithic shared package.
   - Do NOT put role-specific business rules inside `packages/design_system`.
